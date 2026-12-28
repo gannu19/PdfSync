@@ -148,8 +148,8 @@ async function main() {
   const chunkVariant =
     chunkVariantArgIndex >= 0
       ? args[chunkVariantArgIndex + 1] as ChunkVariant
-      : "pdfjs-350";
-  if (!["pdfjs-350", "markdown-350", "structure-aware"].includes(chunkVariant)) {
+      : undefined;
+  if (chunkVariant && !["pdfjs-350", "markdown-350", "structure-aware"].includes(chunkVariant)) {
     throw new Error("--chunk-variant must be pdfjs-350, markdown-350, or structure-aware");
   }
   const modelArgIndex = args.indexOf("--embedding-model");
@@ -189,7 +189,7 @@ async function main() {
   if (storedSegments.length === 0) throw new Error(`Book has no stored chunks: ${slug}`);
 
   let segments = storedSegments;
-  if (chunkVariant !== "pdfjs-350" || chunkVariant === "pdfjs-350") {
+  if (chunkVariant) {
     if (chunkVariant === "pdfjs-350") {
       const response = await fetch(book.fileURL);
       if (!response.ok) {
@@ -239,6 +239,27 @@ async function main() {
     (segment) => Array.isArray(segment.embedding) && segment.embedding.length > 0,
   ).length;
   const embeddedChunkCount = embeddedChunks;
+
+  if (!keywordOnly) {
+    for (const segment of segments) {
+      if (Array.isArray(segment.embedding) && segment.embedding.length > 0) {
+        if (segment.embedding.length !== embeddingDimensions) {
+          throw new Error(
+            `Embedding dimension mismatch: chunk ${segment.segmentIndex} has ${segment.embedding.length}, expected ${embeddingDimensions}. Re-embed the book first.`,
+          );
+        }
+        if (
+          "embeddingModel" in segment &&
+          typeof segment.embeddingModel === "string" &&
+          segment.embeddingModel !== embeddingModel
+        ) {
+          throw new Error(
+            `Embedding model mismatch: chunk ${segment.segmentIndex} uses ${segment.embeddingModel}, expected ${embeddingModel}. Re-embed the book first.`,
+          );
+        }
+      }
+    }
+  }
 
   const cacheDir = path.join(process.cwd(), "eval", ".cache");
   fs.mkdirSync(cacheDir, { recursive: true });
@@ -387,7 +408,7 @@ async function main() {
     commitHash,
     date,
     mode,
-    chunkVariant,
+    chunkVariant: chunkVariant || "stored",
     embeddingModel,
     embeddingDimensions,
     label: unreviewed ? "unreviewed" : "reviewed",

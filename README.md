@@ -232,6 +232,19 @@ The MTP retrieval baseline is based on the `masters-thesis` book with 18 stored 
 | 5 | 0.8065 | 0.2581 | 0.8065 | 0.6828 | 0.7137 |
 | 10 | 0.8387 | 0.1419 | 0.8387 | 0.6864 | 0.7234 |
 
+### Embedding 2 stored-vector comparison
+
+The stored vector version currently available for the Masters Thesis book is 3072-dimensional `gemini-embedding-2`.
+
+| k | Recall@k | Precision@k | HitRate@k | MRR@k | nDCG@k |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0.4516 | 0.4516 | 0.4516 | 0.4516 | 0.4516 |
+| 3 | 0.7742 | 0.3548 | 0.7742 | 0.6075 | 0.6509 |
+| 5 | 0.8065 | 0.2387 | 0.8065 | 0.6140 | 0.6634 |
+| 10 | 0.8387 | 0.1419 | 0.8387 | 0.6176 | 0.6731 |
+
+768-dimensional queries against these stored vectors are rejected by the mismatch guard until a versioned 768 re-embedding is created. This avoids comparing incompatible vectors.
+
 ### Text, table, and graph recall at k=10
 
 | Question type | Keyword-only Recall@10 | Embedding Recall@10 | Keyword-only MRR@10 | Embedding MRR@10 |
