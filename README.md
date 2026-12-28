@@ -32,6 +32,7 @@
   - [Running the App](#running-the-app)
 - [Database Schema](#-database-schema)
 - [Available Scripts](#-available-scripts)
+- [Retrieval Evaluation Baseline](#-retrieval-evaluation-baseline)
 - [License](#-license)
 
 ---
@@ -204,6 +205,43 @@ In the `pdf-sync` directory, you can run:
 - `npm run build`: Builds the production-ready bundle.
 - `npm run start`: Runs the built production server.
 - `npm run lint`: Runs ESLint checks across the codebase.
+- `npm run eval:mtp -- --book masters-thesis --keyword-only`: Runs the keyword-only MTP retrieval baseline.
+- `npm run eval:mtp -- --book masters-thesis`: Runs the MTP retrieval baseline with embeddings.
+
+---
+
+## 📈 Retrieval Evaluation Baseline
+
+The MTP retrieval baseline is based on the `masters-thesis` book with 18 stored chunks, of which 18 include embeddings. All 31 dataset questions are currently unreviewed.
+
+### Keyword-only mode
+
+| k | Recall@k | Precision@k | HitRate@k | MRR@k | nDCG@k |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0.4194 | 0.4194 | 0.4194 | 0.4194 | 0.4194 |
+| 3 | 0.7419 | 0.2473 | 0.7419 | 0.5538 | 0.6018 |
+| 5 | 0.8065 | 0.1613 | 0.8065 | 0.5683 | 0.6281 |
+| 10 | 0.8387 | 0.0839 | 0.8387 | 0.5719 | 0.6378 |
+
+### Embedding mode
+
+| k | Recall@k | Precision@k | HitRate@k | MRR@k | nDCG@k |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 0.6129 | 0.6129 | 0.6129 | 0.6129 | 0.6129 |
+| 3 | 0.7419 | 0.2473 | 0.7419 | 0.6667 | 0.6859 |
+| 5 | 0.8065 | 0.1613 | 0.8065 | 0.6828 | 0.7137 |
+| 10 | 0.8387 | 0.0839 | 0.8387 | 0.6864 | 0.7234 |
+
+### Text, table, and graph recall at k=10
+
+| Question type | Keyword-only Recall@10 | Embedding Recall@10 | Keyword-only MRR@10 | Embedding MRR@10 |
+|---|---:|---:|---:|---:|
+| Text | 1.0000 | 1.0000 | 0.7608 | 0.7751 |
+| Table | 1.0000 | 1.0000 | 0.3500 | 1.0000 |
+| Graph | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| Text + table | 1.0000 | 1.0000 | 0.6818 | 0.8184 |
+
+See [keyword-only results](eval/results/mtp-keyword-only-2026-12-28T06-42-33-955Z.md) and [embedding results](eval/results/mtp-embeddings-2026-12-28T06-42-33-825Z.md).
 
 ---
 
