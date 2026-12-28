@@ -10,7 +10,8 @@
     "test": "tsx --test",
     "eval": "tsx --env-file=.env.local eval/run.ts",
     "eval:draft": "tsx --env-file=.env.local eval/draft.ts",
-    "eval:mtp": "tsx --env-file=.env.local eval/mtp-run.ts"
+    "eval:mtp": "tsx --env-file=.env.local eval/mtp-run.ts",
+    "eval:answers": "tsx --env-file=.env.local eval/answer-images.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -18,6 +19,7 @@
     "@hookform/resolvers": "^3.1.0",
     "@langchain/core": "^1.5.7",
     "@langchain/textsplitters": "^1.0.2",
+    "@napi-rs/canvas": "^1.2.1",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.38.2",
     "@vercel/blob": "^2.6.1",

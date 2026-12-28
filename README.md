@@ -245,6 +245,17 @@ The stored vector version currently available for the Masters Thesis book is 307
 
 768-dimensional queries against these stored vectors are rejected by the mismatch guard until a versioned 768 re-embedding is created. This avoids comparing incompatible vectors.
 
+### Page-image answer support
+
+For retrieved table or figure chunks, PDF Sync renders at most three unique
+source pages and can include them in the Gemini answer prompt. The
+`npm run eval:answers -- --book <slug>` script compares table/graph answers
+with and without page images, including correctness, citation-page matches,
+latency, and token usage.
+
+Live answer comparison requires access to the configured MongoDB Atlas cluster;
+no answer metrics should be reported until that run completes successfully.
+
 ### Text, table, and graph recall at k=10
 
 | Question type | Keyword-only Recall@10 | Embedding Recall@10 | Keyword-only MRR@10 | Embedding MRR@10 |

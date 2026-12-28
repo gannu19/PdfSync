@@ -16,6 +16,7 @@ import {
     extractLayoutBatchWithGemini,
     extractPdfPageText,
     validateExtractedBlocks,
+    renderPdfPages,
     type ExtractedBlock as LayoutBlock,
 } from "@/lib/layout-extraction";
 import {
@@ -940,11 +941,46 @@ ${contextText.slice(0, 30000)}
 User Question: "${correctedQuery}"
 ${standaloneQuery !== correctedQuery ? `(Rewritten Query Context: "${standaloneQuery}")` : ''}`;
 
+                const visualSegments = selectedSegments.filter((segment) =>
+                    segment.chunkType === "table" ||
+                    segment.chunkType === "figure" ||
+                    segment.figureNumber !== undefined,
+                );
+                const visualPages = Array.from(new Set(
+                    visualSegments
+                        .map((segment) => segment.pageNumber || segment.pageStart || 1)
+                        .filter((page) => page >= 1),
+                )).slice(0, 3);
+                let visualPagesData: { page: number; mimeType: "image/png"; data: string }[] = [];
+                if (visualPages.length > 0) {
+                    try {
+                        const pdfResponse = await fetch(book.fileURL);
+                        if (pdfResponse.ok) {
+                            visualPagesData = await renderPdfPages(
+                                new Uint8Array(await pdfResponse.arrayBuffer()),
+                                visualPages,
+                            );
+                        }
+                    } catch (visualError) {
+                        console.warn("Page-image context could not be rendered:", visualError);
+                    }
+                }
+
                 const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        contents: [{ parts: [{ text: promptText }] }]
+                        contents: [{
+                            parts: [
+                                ...visualPagesData.map((image) => ({
+                                    inlineData: {
+                                        mimeType: image.mimeType,
+                                        data: image.data,
+                                    },
+                                })),
+                                { text: promptText },
+                            ],
+                        }],
                     })
                 });
 

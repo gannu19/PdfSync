@@ -1,4 +1,5 @@
 import { PDFDocument } from "pdf-lib";
+import { createCanvas } from "@napi-rs/canvas";
 
 export type ExtractedBlockType =
   | "heading"
@@ -140,6 +141,44 @@ export async function extractPdfPageText(sourceBytes: Uint8Array): Promise<PageT
   await document.cleanup();
   await loadingTask.destroy();
   return pages;
+}
+
+export async function renderPdfPages(
+  sourceBytes: Uint8Array,
+  pageNumbers: number[],
+  scale = 1.2,
+): Promise<{ page: number; mimeType: "image/png"; data: string }[]> {
+  if (pageNumbers.length > 3) {
+    throw new Error("At most 3 PDF pages can be rendered per question");
+  }
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const loadingTask = pdfjs.getDocument({ data: sourceBytes });
+  const document = await loadingTask.promise;
+  const images: { page: number; mimeType: "image/png"; data: string }[] = [];
+
+  for (const pageNumber of pageNumbers) {
+    if (pageNumber < 1 || pageNumber > document.numPages) continue;
+    const page = await document.getPage(pageNumber);
+    const viewport = page.getViewport({ scale });
+    const canvas = createCanvas(
+      Math.ceil(viewport.width),
+      Math.ceil(viewport.height),
+    );
+    const context = canvas.getContext("2d");
+    await page.render({
+      canvasContext: context,
+      viewport,
+    } as never).promise;
+    images.push({
+      page: pageNumber,
+      mimeType: "image/png",
+      data: canvas.toBuffer("image/png").toString("base64"),
+    });
+  }
+
+  await document.cleanup();
+  await loadingTask.destroy();
+  return images;
 }
 
 export async function extractLayoutBatchWithGemini({
