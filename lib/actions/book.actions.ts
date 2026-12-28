@@ -683,6 +683,122 @@ export const reembedBookChunks = async (
     };
 };
 
+export const embedFigurePages = async (
+    bookId: string,
+    dimensions: number = 768,
+) => {
+    const userId = await getAuthenticatedUserId();
+    if (!userId) return { success: false, error: "Unauthorized" };
+    if (![768, 3072].includes(dimensions)) {
+        return { success: false, error: "Dimensions must be 768 or 3072" };
+    }
+
+    await connectToDatabase();
+    const book = await Book.findOne(
+        ownedBookFilter(userId, { _id: bookId }),
+    );
+    if (!book) return { success: false, error: "Book not found" };
+
+    const ingestionVersion = book.activeIngestionVersion || 1;
+    const figureSegments = await BookSegment.find(
+        ownedSegmentFilter(userId, {
+            bookId,
+            ingestionVersion,
+            $or: [
+                { chunkType: "figure" },
+                { figureNumber: { $exists: true } },
+            ],
+        }),
+    ).lean();
+
+    if (figureSegments.length === 0) {
+        return { success: true, data: { embeddedPages: 0 } };
+    }
+
+    const pdfResponse = await fetch(book.fileURL);
+    if (!pdfResponse.ok) {
+        return { success: false, error: `Could not read stored PDF: HTTP ${pdfResponse.status}` };
+    }
+    const pdfBytes = new Uint8Array(await pdfResponse.arrayBuffer());
+    const { renderPdfPages } = await import("@/lib/layout-extraction");
+    const model = "gemini-embedding-2";
+    let embeddedPages = 0;
+
+    for (const segment of figureSegments) {
+        const pageNumber = segment.pageNumber || segment.pageStart || 1;
+        const [rendered] = await renderPdfPages(pdfBytes, [pageNumber]);
+        if (!rendered) continue;
+        const pageApiKey =
+            process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+        if (!pageApiKey) {
+            return { success: false, error: "GEMINI_API_KEY or GOOGLE_API_KEY is required" };
+        }
+
+        const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:embedContent?key=${pageApiKey}`,
+            {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    model: `models/${model}`,
+                    content: {
+                        parts: [
+                            {
+                                inlineData: {
+                                    mimeType: "image/png",
+                                    data: rendered.data,
+                                },
+                            },
+                        ],
+                    },
+                    outputDimensionality: dimensions,
+                }),
+            },
+        );
+        if (!response.ok) {
+            return {
+                success: false,
+                error: `Page embedding failed with HTTP ${response.status}`,
+            };
+        }
+        const data = await response.json();
+        const values =
+            data?.embedding?.values ||
+            data?.embeddings?.[0]?.values;
+        if (!Array.isArray(values) || values.length !== dimensions) {
+            return {
+                success: false,
+                error: `Page embedding dimension mismatch: ${Array.isArray(values) ? values.length : 0} != ${dimensions}`,
+            };
+        }
+
+        await BookSegment.updateOne(
+            ownedSegmentFilter(userId, {
+                bookId,
+                ingestionVersion,
+                segmentIndex: segment.segmentIndex,
+            }),
+            {
+                pageImageEmbedding: values,
+                pageImageEmbeddingModel: model,
+                pageImageEmbeddingDimensions: dimensions,
+            },
+        );
+        embeddedPages++;
+    }
+
+    await invalidatePrefix(`qa:${userId}:${bookId}:`);
+    await invalidatePrefix(`retrieval:${userId}:${bookId}:`);
+    return {
+        success: true,
+        data: {
+            embeddedPages,
+            embeddingModel: model,
+            embeddingDimensions: dimensions,
+        },
+    };
+};
+
 /**
  * Bulk inserts parsed text segments for a book, generates vector embeddings if Gemini API key is active,
  * and updates the totalSegments count on the Book document.
@@ -895,12 +1011,18 @@ export const askBookQuestion = async (
             history: conversationHistory,
             bookTitle: book.title,
             bookAuthor: book.author,
-            embed: (query) =>
-                generateEmbedding(
+            embed: async (query) => {
+                const vector = await generateEmbedding(
                     query,
                     activeEmbeddingModel,
                     activeEmbeddingDimensions,
-                ),
+                );
+                return vector;
+            },
+            pageSearch:
+                process.env.PAGE_IMAGE_SEARCH_ENABLED === "true"
+                    ? { enabled: true }
+                    : undefined,
         });
         const correctedQuery = correctTranscriptWithVocabulary(
             question,

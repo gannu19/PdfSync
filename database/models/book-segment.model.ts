@@ -22,6 +22,9 @@ const BookSegmentSchema = new Schema<IBookSegment>({
     pageStart: { type: Number },
     pageEnd: { type: Number },
     figureNumber: { type: Number },
+    pageImageEmbedding: { type: [Number], default: undefined },
+    pageImageEmbeddingModel: { type: String },
+    pageImageEmbeddingDimensions: { type: Number },
     wordCount: { type: Number, required: true },
 }, { timestamps: true });
 

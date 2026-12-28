@@ -11,6 +11,7 @@ export type RetrievalSegment = {
   pageStart?: number;
   pageEnd?: number;
   figureNumber?: number;
+  pageImageEmbedding?: number[];
 };
 
 export type RetrievalResult = {
@@ -119,6 +120,7 @@ export async function retrieve({
   bookTitle,
   bookAuthor,
   embed,
+  pageSearch,
 }: {
   segments: RetrievalSegment[];
   question: string;
@@ -126,6 +128,10 @@ export async function retrieve({
   bookTitle: string;
   bookAuthor: string;
   embed: (text: string) => Promise<number[] | null>;
+  pageSearch?: {
+    enabled: boolean;
+    queryVector?: number[];
+  };
 }): Promise<{
   route: "summary" | "search";
   standaloneQuery: string;
@@ -245,10 +251,48 @@ export async function retrieve({
       vectorScore: 0,
     }));
 
+  let finalSelected = selected;
+  if (pageSearch?.enabled && queryVector) {
+    const { reciprocalRankFusion, rankFigurePages } = await import(
+      "./page-image-search"
+    );
+    const textRanking = selected.map(({ segment }) => segment.segmentIndex);
+    const pageCandidates = searchPool
+      .filter((segment) =>
+        (segment.chunkType === "figure" || segment.figureNumber !== undefined) &&
+        Array.isArray(segment.pageImageEmbedding),
+      )
+      .map((segment) => ({
+        segmentIndex: segment.segmentIndex,
+        pageNumber: segment.pageNumber || 1,
+        embedding: segment.pageImageEmbedding as number[],
+      }));
+    const pageRanking = rankFigurePages(pageCandidates, queryVector);
+    const fusedRanking = reciprocalRankFusion(textRanking, pageRanking, 10);
+    finalSelected = fusedRanking
+      .map((segmentIndex) => {
+        const existing = selected.find(
+          (item) => item.segment.segmentIndex === segmentIndex,
+        );
+        if (existing) return existing;
+        const segment = searchPool.find(
+          (item) => item.segmentIndex === segmentIndex,
+        );
+        return segment
+          ? { segment, keywordScore: 0, vectorScore: 0 }
+          : null;
+      })
+      .filter((item): item is {
+        segment: RetrievalSegment;
+        keywordScore: number;
+        vectorScore: number;
+      } => item !== null);
+  }
+
   return {
     route,
     standaloneQuery,
-    results: selected.map(({ segment, keywordScore, vectorScore }) => ({
+    results: finalSelected.map(({ segment, keywordScore, vectorScore }) => ({
       segmentIndex: segment.segmentIndex,
       pageNumber: segment.pageNumber || 1,
       content: segment.content,

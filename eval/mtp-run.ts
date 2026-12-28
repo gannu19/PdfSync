@@ -144,6 +144,7 @@ async function main() {
     throw new Error("--version must be a positive integer");
   }
   const keywordOnly = args.includes("--keyword-only");
+  const pageSearch = args.includes("--page-search");
   const chunkVariantArgIndex = args.indexOf("--chunk-variant");
   const chunkVariant =
     chunkVariantArgIndex >= 0
@@ -284,12 +285,16 @@ async function main() {
         .createHash("sha256")
         .update(`${embeddingModel}:${embeddingDimensions}:${text}`)
         .digest("hex");
-      if (cache[key]) return cache[key];
+      if (cache[key]) {
+        if (pageSearch) pageQueryVector = cache[key];
+        return cache[key];
+      }
       const started = Date.now();
       const embedding = await embedText(text, "query", {
         model: embeddingModel,
         dimensions: embeddingDimensions,
       });
+      if (pageSearch) pageQueryVector = embedding;
       queryLatency += Date.now() - started;
       cache[key] = embedding;
       fs.writeFileSync(cachePath, JSON.stringify(cache, null, 2));
@@ -297,6 +302,7 @@ async function main() {
     };
 
     const rankingStarted = Date.now();
+    let pageQueryVector: number[] | undefined;
     const retrieval = await retrieve({
       segments: segments.map((segment) => ({
         segmentIndex: segment.segmentIndex,
@@ -309,12 +315,17 @@ async function main() {
         pageStart: segment.pageStart,
         pageEnd: segment.pageEnd,
         figureNumber: segment.figureNumber,
+        pageImageEmbedding: segment.pageImageEmbedding,
       })),
       question: row.question,
       history: row.history,
       bookTitle: book.title,
       bookAuthor: book.author,
       embed,
+      pageSearch: pageSearch ? { enabled: true } : undefined,
+      pageSearch: pageSearch
+        ? { enabled: true, queryVector: pageQueryVector }
+        : undefined,
     });
     const rankingLatency = Date.now() - rankingStarted - queryLatency;
     embeddingLatencies.push(queryLatency);
@@ -409,6 +420,10 @@ async function main() {
     date,
     mode,
     chunkVariant: chunkVariant || "stored",
+    pageSearch,
+    pageImageEmbeddingCandidates: segments.filter((segment) =>
+      Array.isArray(segment.pageImageEmbedding),
+    ).length,
     embeddingModel,
     embeddingDimensions,
     label: unreviewed ? "unreviewed" : "reviewed",

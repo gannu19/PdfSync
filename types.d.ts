@@ -51,6 +51,9 @@ export interface IBookSegment extends Document {
     pageStart?: number;
     pageEnd?: number;
     figureNumber?: number;
+    pageImageEmbedding?: number[];
+    pageImageEmbeddingModel?: string;
+    pageImageEmbeddingDimensions?: number;
     wordCount: number;
     createdAt: Date;
     updatedAt: Date;
