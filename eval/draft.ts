@@ -80,7 +80,7 @@ ${chunkContext.slice(0, 120000)}`;
   );
   const drafts: DatasetRow[] = [];
 
-  for (const candidate of parsed as Record<string, unknown>[]) {
+  for (const candidate of (parsed as Record<string, unknown>[]).slice(0, 30)) {
     const evidence = Array.isArray(candidate.evidence)
       ? (candidate.evidence as Array<{ quote?: unknown; page?: unknown }>)
           .filter(

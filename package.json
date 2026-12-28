@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test"
+    "test": "tsx --test",
+    "eval": "tsx --env-file=.env.local eval/run.ts",
+    "eval:draft": "tsx --env-file=.env.local eval/draft.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
