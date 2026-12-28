@@ -7,10 +7,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Image as ImageIcon, FileText, X } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { toast } from 'sonner';
-import { checkBookExists, createBook, saveBookSegments } from "@/lib/actions/book.actions";
+import { checkBookExists, createBook, ingestBookLayout } from "@/lib/actions/book.actions";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
-import { parsePDFFile } from "@/lib/utils";
 
 /**
  * Voice selection option interface for AI narration personas.
@@ -124,13 +123,6 @@ export default function UploadForm() {
             const fileTitle = values.title.replace(/\s+/g, '-').toLowerCase();
             const pdfFile = values.pdf;
 
-            const parsedPDF = await parsePDFFile(pdfFile);
-
-            if(parsedPDF.content.length === 0){
-                toast.error("Failed to parse PDF. Please check the PDF and try again.");
-                return;
-            }
-
             const uploadedPdfBlob = await  upload(fileTitle, pdfFile,{
                 access: 'public',
                 handleUploadUrl: '/api/upload',
@@ -151,17 +143,8 @@ export default function UploadForm() {
                 coverUrl = uploadedCoverBlob.url;
                 coverBlobKey = uploadedCoverBlob.pathname;
             }else{
-                const response = await fetch(parsedPDF.cover);
-                const blob = await response.blob();
-
-                const uploadedCoverBlob = await upload(`${fileTitle}_cover.png`, blob,{
-                    access: 'public',
-                    handleUploadUrl: '/api/upload',
-                    contentType: 'image/png',
-                    
-                })
-                coverUrl = uploadedCoverBlob.url;
-                coverBlobKey = uploadedCoverBlob.pathname;
+                coverUrl = "";
+                coverBlobKey = undefined;
             }
 
             const createBookResult = await createBook({
@@ -183,13 +166,15 @@ export default function UploadForm() {
             if (!createBookResult.alreadyExists) {
                 const bookId = createBookResult.data._id ?? createBookResult.data.id;
                 if (!bookId) {
-                    toast.error("Failed to save book segments. Please try again.");
+                    toast.error("Failed to create book. Please try again.");
                     return;
                 }
 
-                const segmentsResult = await saveBookSegments(bookId, parsedPDF.content);
-                if (!segmentsResult?.success) {
-                    toast.error("Failed to save book segments. Please try again.");
+                const ingestResult = await ingestBookLayout(bookId);
+                if (!ingestResult.success) {
+                    toast.error(`Upload saved, but layout extraction failed: ${ingestResult.error}`);
+                    router.push(`/books/${createBookResult.data.slug}`);
+                    reset();
                     return;
                 }
             }

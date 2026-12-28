@@ -20,6 +20,11 @@ const BookSchema = new Schema<IBook>({
     activeIngestionVersion: { type: Number, default: 1 },
     activeEmbeddingModel: { type: String },
     activeEmbeddingDimensions: { type: Number },
+    ingestionStatus: { type: String, enum: ["idle", "extracting", "completed", "failed"], default: "idle" },
+    ingestionError: { type: String },
+    ingestionStartedAt: { type: Date },
+    ingestionCompletedAt: { type: Date },
+    ingestionProgress: { type: Number, min: 0, max: 100, default: 0 },
 }, { timestamps: true });
 
 // Export cached Book model or compile a new one if not already created

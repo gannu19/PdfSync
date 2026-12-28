@@ -8,6 +8,8 @@ import VapiControls from "@/components/VapiControls";
 import PDFViewer from "@/components/PDFViewer";
 import PdfSyncLogo from "@/components/PdfSyncLogo";
 import { IBook } from "@/types";
+import { retryBookIngestion } from "@/lib/actions/book.actions";
+import { toast } from "sonner";
 
 interface BookDetailsClientProps {
   /** Target book document instance */
@@ -38,6 +40,19 @@ export default function BookDetailsClient({ book }: BookDetailsClientProps) {
   const [viewMode, setViewMode] = useState<ViewMode>('split');
   const [isDark, setIsDark] = useState<boolean>(getInitialDarkMode);
   const [isFocusMode, setIsFocusMode] = useState<boolean>(false);
+  const [isRetryingIngestion, setIsRetryingIngestion] = useState(false);
+
+  const handleRetryIngestion = async () => {
+    setIsRetryingIngestion(true);
+    const result = await retryBookIngestion(book._id);
+    setIsRetryingIngestion(false);
+    if (result.success) {
+      toast.success("Layout extraction completed.");
+      window.location.reload();
+    } else {
+      toast.error(result.error || "Layout extraction retry failed.");
+    }
+  };
 
   React.useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -175,6 +190,37 @@ export default function BookDetailsClient({ book }: BookDetailsClientProps) {
         </div>
 
       </div>
+
+      {(book.ingestionStatus === "failed" || book.ingestionStatus === "extracting") && (
+        <div className={`rounded-xl border px-4 py-3 text-sm ${
+          book.ingestionStatus === "failed"
+            ? "border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300"
+            : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+        }`}>
+          {book.ingestionStatus === "failed" ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>
+                Layout extraction failed: {book.ingestionError || "Unknown error"}
+              </span>
+              <button
+                type="button"
+                onClick={handleRetryIngestion}
+                disabled={isRetryingIngestion}
+                className="rounded-lg border border-current px-3 py-1.5 text-xs font-bold disabled:opacity-50"
+              >
+                {isRetryingIngestion ? "Retrying..." : "Retry extraction"}
+              </button>
+            </div>
+          ) : (
+            <span>
+              Layout extraction in progress
+              {typeof book.ingestionProgress === "number"
+                ? ` (${book.ingestionProgress}%)`
+                : "..."}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Main Interactive Grid Layout */}
       <div className="w-full flex-1 transition-all">

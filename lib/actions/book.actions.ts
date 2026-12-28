@@ -10,6 +10,14 @@ import { getCache, setCache, deleteCache } from "@/lib/redis";
 import { correctTranscriptWithVocabulary, retrieve } from "@/lib/retrieval";
 import { auth } from "@clerk/nextjs/server";
 import { ownedBookFilter, ownedSegmentFilter } from "@/lib/book-access";
+import ExtractedBlock from "@/database/models/extracted-block.model";
+import {
+    createPageBatchPdf,
+    extractLayoutBatchWithGemini,
+    extractPdfPageText,
+    validateExtractedBlocks,
+    type ExtractedBlock as LayoutBlock,
+} from "@/lib/layout-extraction";
 
 async function getAuthenticatedUserId(): Promise<string | null> {
     const { userId } = await auth();
@@ -326,6 +334,234 @@ async function generateEmbedding(text: string): Promise<number[] | null> {
     return null;
 }
 
+function layoutBlocksToChunks(blocks: LayoutBlock[]) {
+    const chunks: (TextSegment & {
+        chunkType?: LayoutBlock["type"];
+        figureNumber?: number;
+    })[] = [];
+    let segmentIndex = 0;
+
+    for (const block of blocks) {
+        if (block.type === "toc") continue;
+        if (block.type === "table" || block.type === "figure") {
+            const markdown = block.caption
+                ? `Figure ${block.figureNumber || ""}: ${block.caption}\n\n${block.markdown}`.trim()
+                : block.markdown;
+            const words = markdown.split(/\s+/).filter(Boolean);
+            chunks.push({
+                text: markdown,
+                segmentIndex,
+                pageNumber: block.page,
+                heading: block.caption || undefined,
+                section: block.sectionPath || undefined,
+                wordCount: words.length,
+                chunkType: block.type,
+                figureNumber: block.figureNumber,
+            });
+            segmentIndex++;
+            continue;
+        }
+
+        const words = block.markdown.split(/\s+/).filter(Boolean);
+        for (let start = 0; start < words.length; start += 350) {
+            const slice = words.slice(start, start + 350);
+            chunks.push({
+                text: slice.join(" "),
+                segmentIndex,
+                pageNumber: block.page,
+                heading: block.type === "heading" ? block.markdown : undefined,
+                section: block.sectionPath || undefined,
+                wordCount: slice.length,
+                chunkType: block.type,
+            });
+            segmentIndex++;
+        }
+    }
+
+    return chunks;
+}
+
+export const getBookIngestionStatus = async (bookId: string) => {
+    const userId = await getAuthenticatedUserId();
+    if (!userId) return { success: false, error: "Unauthorized" };
+    await connectToDatabase();
+    const book = await Book.findOne(
+        ownedBookFilter(userId, { _id: bookId }),
+    ).select({
+        ingestionStatus: 1,
+        ingestionError: 1,
+        ingestionProgress: 1,
+        ingestionStartedAt: 1,
+        ingestionCompletedAt: 1,
+        activeIngestionVersion: 1,
+    }).lean();
+    if (!book) return { success: false, error: "Book not found" };
+    return { success: true, data: book };
+};
+
+export const ingestBookLayout = async (bookId: string) => {
+    const userId = await getAuthenticatedUserId();
+    if (!userId) return { success: false, error: "Unauthorized" };
+
+    await connectToDatabase();
+    const book = await Book.findOne(
+        ownedBookFilter(userId, { _id: bookId }),
+    );
+    if (!book) return { success: false, error: "Book not found" };
+    if (book.ingestionStatus === "completed") {
+        const blockCount = await ExtractedBlock.countDocuments(
+            ownedSegmentFilter(userId, {
+                bookId,
+                ingestionVersion: book.activeIngestionVersion || 2,
+            }),
+        );
+        if (blockCount > 0) {
+            return {
+                success: true,
+                data: {
+                    ingestionVersion: book.activeIngestionVersion || 2,
+                    blockCount,
+                    chunkCount: 0,
+                    reusedExistingExtraction: true,
+                },
+            };
+        }
+    }
+
+    await Book.updateOne(
+        ownedBookFilter(userId, { _id: bookId }),
+        {
+            ingestionStatus: "extracting",
+            ingestionError: undefined,
+            ingestionProgress: 0,
+            ingestionStartedAt: new Date(),
+        },
+    );
+
+    try {
+        const response = await fetch(book.fileURL);
+        if (!response.ok) {
+            throw new Error(`Could not read stored PDF: HTTP ${response.status}`);
+        }
+        const sourceBytes = new Uint8Array(await response.arrayBuffer());
+        const pdfTextPages = await extractPdfPageText(sourceBytes);
+        const pageCount = pdfTextPages.length;
+        const pageTextByPage = new Map(
+            pdfTextPages.map((page) => [page.page, page.text]),
+        );
+        const extractedBlocks: LayoutBlock[] = [];
+        const batchSize = 3;
+
+        for (let start = 1; start <= pageCount; start += batchSize) {
+            const end = Math.min(start + batchSize - 1, pageCount);
+            const batchPages = pdfTextPages.filter(
+                (page) => page.page >= start && page.page <= end,
+            );
+            let batchBlocks: unknown;
+            let lastError: unknown;
+            for (let attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    const batchPdf = await createPageBatchPdf(sourceBytes, start, end);
+                    batchBlocks = await extractLayoutBatchWithGemini({
+                        pdfBatch: batchPdf,
+                        pageText: batchPages,
+                        startPage: start,
+                        endPage: end,
+                    });
+                    break;
+                } catch (error) {
+                    lastError = error;
+                    await new Promise((resolve) => setTimeout(resolve, attempt * 750));
+                }
+            }
+            if (batchBlocks === undefined) {
+                throw lastError instanceof Error
+                    ? lastError
+                    : new Error("Layout extraction batch failed");
+            }
+            extractedBlocks.push(
+                ...validateExtractedBlocks(batchBlocks, pageTextByPage),
+            );
+            await Book.updateOne(
+                ownedBookFilter(userId, { _id: bookId }),
+                { ingestionProgress: Math.round((end / pageCount) * 100) },
+            );
+        }
+
+        const ingestionVersion = (book.activeIngestionVersion || 1) + 1;
+        await ExtractedBlock.deleteMany(
+            ownedSegmentFilter(userId, { bookId, ingestionVersion }),
+        );
+        await BookSegment.deleteMany(
+            ownedSegmentFilter(userId, { bookId, ingestionVersion }),
+        );
+
+        await ExtractedBlock.insertMany(
+            extractedBlocks.map((block) => ({
+                clerkId: userId,
+                bookId,
+                ingestionVersion,
+                ...block,
+            })),
+        );
+
+        const chunks = layoutBlocksToChunks(extractedBlocks);
+        if (chunks.length > 0) {
+            await BookSegment.insertMany(
+                chunks.map((chunk) => ({
+                    clerkId: userId,
+                    bookId,
+                    content: chunk.text,
+                    segmentIndex: chunk.segmentIndex,
+                    pageNumber: chunk.pageNumber || 1,
+                    pageStart: chunk.pageNumber || 1,
+                    pageEnd: chunk.pageNumber || 1,
+                    heading: chunk.heading,
+                    section: chunk.section,
+                    chunkType: chunk.chunkType,
+                    sectionPath: chunk.section,
+                    figureNumber: chunk.figureNumber,
+                    ingestionVersion,
+                    wordCount: chunk.wordCount,
+                })),
+            );
+        }
+
+        await Book.updateOne(
+            ownedBookFilter(userId, { _id: bookId }),
+            {
+                activeIngestionVersion: ingestionVersion,
+                totalSegments: chunks.length,
+                ingestionStatus: "completed",
+                ingestionError: undefined,
+                ingestionProgress: 100,
+                ingestionCompletedAt: new Date(),
+            },
+        );
+
+        return {
+            success: true,
+            data: {
+                ingestionVersion,
+                blockCount: extractedBlocks.length,
+                chunkCount: chunks.length,
+            },
+        };
+    } catch (error) {
+        const message = error instanceof Error ? error.message : "Ingestion failed";
+        await Book.updateOne(
+            ownedBookFilter(userId, { _id: bookId }),
+            {
+                ingestionStatus: "failed",
+                ingestionError: message,
+            },
+        );
+        return { success: false, error: message };
+    }
+};
+
+export const retryBookIngestion = ingestBookLayout;
+
 /**
  * Bulk inserts parsed text segments for a book, generates vector embeddings if Gemini API key is active,
  * and updates the totalSegments count on the Book document.
@@ -408,14 +644,14 @@ export const saveBookSegments = async (
         console.error("Error saving book segments: ", e);
 
         if (userId) {
-            await BookSegment.deleteMany(
-                ownedSegmentFilter(userId, { bookId }),
+            await Book.updateOne(
+                ownedBookFilter(userId, { _id: bookId }),
+                {
+                    ingestionStatus: "failed",
+                    ingestionError: e instanceof Error ? e.message : "Segment saving failed",
+                },
             );
-
-            await Book.deleteOne(ownedBookFilter(userId, { _id: bookId }));
         }
-
-        console.log("Book deleted due to failure to save segments");
 
         return {
             success: false,

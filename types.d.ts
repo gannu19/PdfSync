@@ -25,6 +25,11 @@ export interface IBook extends Document {
     activeIngestionVersion: number;
     activeEmbeddingModel?: string;
     activeEmbeddingDimensions?: number;
+    ingestionStatus?: "idle" | "extracting" | "completed" | "failed";
+    ingestionError?: string;
+    ingestionStartedAt?: Date;
+    ingestionCompletedAt?: Date;
+    ingestionProgress?: number;
     createdAt: Date;
     updatedAt: Date;
 }

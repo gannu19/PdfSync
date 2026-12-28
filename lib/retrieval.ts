@@ -141,11 +141,15 @@ export async function retrieve({
   const route = routeQuestion(standaloneQuery);
 
   if (route === "summary") {
-    const total = segments.length;
+    const bodySegments = segments.filter((segment) =>
+      !segment.chunkType ||
+      !["toc", "reference", "front_matter"].includes(segment.chunkType),
+    );
+    const total = bodySegments.length;
     const step = Math.max(1, Math.floor(total / 12));
     const results: RetrievalResult[] = [];
     for (let i = 0; i < total && results.length < 12; i += step) {
-      const segment = segments[i];
+      const segment = bodySegments[i];
       results.push({
         segmentIndex: segment.segmentIndex,
         pageNumber: segment.pageNumber || 1,
@@ -190,11 +194,21 @@ export async function retrieve({
     .split(/\s+/)
     .filter((word) => word.length > 2 && !stopWords.has(word));
 
-  const nonBoilerplate = segments.filter(
-    (segment) =>
-      !segment.content.toLowerCase().includes("copyright") &&
-      !segment.content.toLowerCase().includes("all rights reserved"),
-  );
+  const asksReferences =
+    /\b(reference|references|bibliograph|citation|bibliography)\b/i.test(
+      standaloneQuery,
+    );
+  const nonBoilerplate = segments.filter((segment) => {
+    if (!segment.chunkType) {
+      return (
+        !segment.content.toLowerCase().includes("copyright") &&
+        !segment.content.toLowerCase().includes("all rights reserved")
+      );
+    }
+    if (segment.chunkType === "reference") return asksReferences;
+    if (segment.chunkType === "toc") return false;
+    return true;
+  });
   const searchPool = nonBoilerplate.length > 0 ? nonBoilerplate : segments;
 
   const scoredSegments = searchPool.map((segment) => {
