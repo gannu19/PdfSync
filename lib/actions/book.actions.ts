@@ -1,20 +1,35 @@
 'use server';
 
-import { CreateBook, TextSegment } from "@/types";
+import { CreateBook, IBook, TextSegment } from "@/types";
 import { connectToDatabase } from "@/database/mongoose";
 import { generateSlug, serializeData } from "@/lib/utils";
 import Book from "@/database/models/book.model";
 import BookSegment from "@/database/models/book-segment.model";
 import { del } from '@vercel/blob';
+import { getCache, setCache, deleteCache } from "@/lib/redis";
+import { correctTranscriptWithVocabulary, retrieve } from "@/lib/retrieval";
 
 /**
  * Fetches a single book document from MongoDB by its unique URL slug.
+ * Uses Redis caching to reduce database lookups.
  * 
  * @param {string} slug Book unique URL slug
  * @returns {Promise<{ success: boolean; data: IBook | null; error?: any }>}
  */
 export const getBookBySlug = async (slug: string) => {
     try {
+        const cacheKey = `book:slug:${slug.toLowerCase()}`;
+
+        // 1. Try Redis Cache
+        const cachedBook = await getCache<IBook>(cacheKey);
+        if (cachedBook) {
+            return {
+                success: true,
+                data: cachedBook,
+            };
+        }
+
+        // 2. Fetch from Database on Cache Miss
         await connectToDatabase();
 
         const book = await Book.findOne({ slug }).lean();
@@ -26,9 +41,14 @@ export const getBookBySlug = async (slug: string) => {
             };
         }
 
+        const serialized = serializeData(book);
+
+        // 3. Cache result in Redis (TTL: 1 hour)
+        await setCache(cacheKey, serialized, 3600);
+
         return {
             success: true,
-            data: serializeData(book),
+            data: serialized,
         };
 
     } catch (e) {
@@ -44,20 +64,38 @@ export const getBookBySlug = async (slug: string) => {
 
 /**
  * Retrieves all book documents from MongoDB ordered by creation date descending.
+ * Uses Redis caching to serve the library dashboard instantly.
  * 
  * @returns {Promise<{ success: boolean; data?: IBook[]; error?: any }>}
  */
 export const getAllBooks = async () => {
     try {
+        const cacheKey = "books:all";
+
+        // 1. Try Redis Cache
+        const cachedBooks = await getCache<IBook[]>(cacheKey);
+        if (cachedBooks) {
+            return {
+                success: true,
+                data: cachedBooks,
+            };
+        }
+
+        // 2. Fetch from Database on Cache Miss
         await connectToDatabase();
 
         const books = await Book.find()
             .sort({ createdAt: -1 })
             .lean();
 
+        const serialized = serializeData(books);
+
+        // 3. Cache result in Redis (TTL: 15 minutes)
+        await setCache(cacheKey, serialized, 900);
+
         return {
             success: true,
-            data: serializeData(books),
+            data: serialized,
         };
 
     } catch (e) {
@@ -138,6 +176,9 @@ export const createBook = async (data: CreateBook) => {
             totalSegments: 0,
         });
 
+        // Invalidate Redis books list cache
+        await deleteCache(['books:all', `book:slug:${slug.toLowerCase()}`]);
+
         return {
             success: true,
             data: serializeData(book),
@@ -194,6 +235,9 @@ export const deleteBook = async (bookId: string) => {
         // Delete book document
         await Book.findByIdAndDelete(bookId);
 
+        // Invalidate Redis caches
+        await deleteCache(['books:all', `book:slug:${book.slug?.toLowerCase()}`]);
+
         return {
             success: true,
             message: "Book deleted successfully",
@@ -239,23 +283,6 @@ async function generateEmbedding(text: string): Promise<number[] | null> {
         console.error("Vector embedding API call failed:", err);
     }
     return null;
-}
-
-/**
- * Compute Cosine Similarity between two vector arrays
- */
-function cosineSimilarity(vecA: number[], vecB: number[]): number {
-    if (!vecA || !vecB || vecA.length !== vecB.length) return 0;
-    let dotProduct = 0;
-    let normA = 0;
-    let normB = 0;
-    for (let i = 0; i < vecA.length; i++) {
-        dotProduct += vecA[i] * vecB[i];
-        normA += vecA[i] * vecA[i];
-        normB += vecB[i] * vecB[i];
-    }
-    if (normA === 0 || normB === 0) return 0;
-    return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
 /**
@@ -343,55 +370,6 @@ export const saveBookSegments = async (
 };
 
 /**
- * Speech-to-Text transcript correction using book terminology
- */
-function correctTranscriptWithVocabulary(question: string, bookTitle: string, bookAuthor: string, segments: { heading?: string }[]): string {
-    let corrected = question;
-
-
-    // Collect terms from title and top headings
-    const docTerms = new Set<string>();
-    bookTitle.split(/\s+/).forEach(w => docTerms.add(w.toLowerCase()));
-    bookAuthor.split(/\s+/).forEach(w => docTerms.add(w.toLowerCase()));
-
-    segments.slice(0, 30).forEach(s => {
-        if (s.heading) {
-            s.heading.split(/\s+/).forEach((w: string) => docTerms.add(w.toLowerCase()));
-        }
-    });
-
-    // Check for common phonetic mis-transcriptions
-    if (corrected.toLowerCase().includes("elegant diagram") && (docTerms.has("ellingham") || true)) {
-        corrected = corrected.replace(/elegant diagram/gi, "Ellingham diagram");
-    }
-
-    return corrected;
-}
-
-/**
- * Conversation-aware query rewriter
- * Rewrites follow-up questions (e.g. "What are its disadvantages?") into standalone queries
- */
-function rewriteQueryWithHistory(question: string, history: { role: string; content: string }[]): string {
-    const cleanQ = question.trim();
-    if (!history || history.length === 0) return cleanQ;
-
-    const followUpIndicators = ['it', 'its', 'they', 'them', 'this', 'that', 'these', 'those', 'why', 'how so', 'what about'];
-    const words = cleanQ.toLowerCase().split(/\s+/);
-
-    const isFollowUp = words.some(w => followUpIndicators.includes(w)) || cleanQ.length < 20;
-    if (!isFollowUp) return cleanQ;
-
-    // Find previous user query to extract subject
-    const prevUserMsg = [...history].reverse().find(m => m.role === 'user');
-    if (prevUserMsg) {
-        return `${cleanQ} (in context of: ${prevUserMsg.content})`;
-    }
-
-    return cleanQ;
-}
-
-/**
  * Executes a Retrieval-Augmented Generation (RAG) query against a book's stored text segments.
  * Performs speech transcript correction, history-aware query rewriting, hybrid keyword + vector search,
  * and passes grounded context to Gemini LLM with enforced page citations.
@@ -408,6 +386,18 @@ export const askBookQuestion = async (
 ) => {
 
     try {
+        const isStandalone = !conversationHistory || conversationHistory.length === 0;
+        const normalizedQ = question.trim().toLowerCase();
+        const cacheKey = isStandalone ? `qa:${bookId}:${normalizedQ}` : null;
+
+        // 1. Try Redis Cache for standalone questions
+        if (cacheKey) {
+            const cachedResult = await getCache<{ success: boolean; answer: string; citations: { pageNumber: number; text: string }[] }>(cacheKey);
+            if (cachedResult) {
+                return cachedResult;
+            }
+        }
+
         await connectToDatabase();
 
         const book = await Book.findById(bookId).lean();
@@ -419,7 +409,7 @@ export const askBookQuestion = async (
             };
         }
 
-        // 1. Transcript vocabulary correction
+        // 2. Transcript vocabulary correction
         const allSegments = await BookSegment.find({ bookId })
             .sort({ segmentIndex: 1 })
             .lean();
@@ -432,67 +422,32 @@ export const askBookQuestion = async (
             };
         }
 
-        const correctedQuery = correctTranscriptWithVocabulary(question, book.title, book.author, allSegments);
-        const standaloneQuery = rewriteQueryWithHistory(correctedQuery, conversationHistory);
-        const qLower = standaloneQuery.toLowerCase();
-
-        // 2. Query Intent Routing: Summary/Overview vs Factual Detail Search
-        const isSummaryQuery = /(summariz|summary|overview|takeaway|main point|what is standard|chapter|synopsis|about)/i.test(standaloneQuery);
-
-        let selectedSegments: typeof allSegments = [];
-
-        if (isSummaryQuery) {
-            // For summary/overview questions, sample segments across the book structure
-            const total = allSegments.length;
-            const step = Math.max(1, Math.floor(total / 12));
-            for (let i = 0; i < total && selectedSegments.length < 12; i += step) {
-                selectedSegments.push(allSegments[i]);
-            }
-        } else {
-            // Generate vector embedding for user query
-            const queryVector = await generateEmbedding(standaloneQuery);
-
-            const stopWords = new Set(['what', 'were', 'from', 'this', 'that', 'with', 'have', 'more', 'about', 'book', 'tell', 'give', 'does', 'which', 'when', 'where', 'how', 'show', 'mean']);
-            const keywords = qLower
-                .replace(/[^\w\s]/g, '')
-                .split(/\s+/)
-                .filter((w) => w.length > 2 && !stopWords.has(w));
-
-            const nonBoilerplate = allSegments.filter(s => 
-                !s.content.toLowerCase().includes('copyright') && 
-                !s.content.toLowerCase().includes('all rights reserved')
-            );
-            const searchPool = nonBoilerplate.length > 0 ? nonBoilerplate : allSegments;
-
-            const scoredSegments = searchPool.map((seg) => {
-                const contentLower = seg.content.toLowerCase();
-                const headingLower = (seg.heading || '').toLowerCase();
-                let keywordScore = 0;
-
-                keywords.forEach((kw) => {
-                    if (contentLower.includes(kw)) keywordScore += 3;
-                    if (headingLower.includes(kw)) keywordScore += 6;
-                });
-
-                if (contentLower.includes(qLower)) keywordScore += 12;
-
-                let vectorScore = 0;
-                if (queryVector && seg.embedding && Array.isArray(seg.embedding)) {
-                    vectorScore = cosineSimilarity(queryVector, seg.embedding) * 20;
-                }
-
-                return { seg, score: keywordScore + vectorScore };
-            });
-
-            scoredSegments.sort((a, b) => b.score - a.score);
-
-            const topSegments = scoredSegments
-                .filter(item => item.score > 0)
-                .slice(0, 10)
-                .map(item => item.seg);
-
-            selectedSegments = topSegments.length > 0 ? topSegments : searchPool.slice(0, 6);
-        }
+        const retrieval = await retrieve({
+            segments: allSegments.map((segment) => ({
+                segmentIndex: segment.segmentIndex,
+                pageNumber: segment.pageNumber,
+                content: segment.content,
+                heading: segment.heading,
+                embedding: segment.embedding,
+            })),
+            question,
+            history: conversationHistory,
+            bookTitle: book.title,
+            bookAuthor: book.author,
+            embed: generateEmbedding,
+        });
+        const correctedQuery = correctTranscriptWithVocabulary(
+            question,
+            book.title,
+            book.author,
+            allSegments,
+        );
+        const standaloneQuery = retrieval.standaloneQuery;
+        const selectedSegments = retrieval.results
+            .map((result) => allSegments.find((segment) =>
+                segment.segmentIndex === result.segmentIndex
+            ))
+            .filter((segment): segment is typeof allSegments[number] => Boolean(segment));
 
         // Build context with page numbers and headings
         const contextText = selectedSegments
@@ -537,11 +492,17 @@ ${standaloneQuery !== correctedQuery ? `(Rewritten Query Context: "${standaloneQ
                             text: s.content.slice(0, 150) + '...'
                         }));
 
-                        return {
+                        const result = {
                             success: true,
                             answer: aiAnswer,
                             citations,
                         };
+
+                        if (cacheKey) {
+                            await setCache(cacheKey, result, 1800);
+                        }
+
+                        return result;
                     }
                 }
             } catch (llmErr) {
