@@ -1,12 +1,13 @@
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { auth } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
+import { checkRateLimit } from '@/lib/ratelimit';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Handles client-side file upload tokens for Vercel Blob storage.
- * Enforces Clerk authentication and restricts allowed file MIME types (PDF, JPEG, PNG, WEBP)
+ * Enforces Clerk authentication, rate limiting, and restricts allowed file MIME types (PDF, JPEG, PNG, WEBP)
  * and maximum file size limits (50MB).
  * 
  * @param {Request} request Next.js API route incoming request object
@@ -26,6 +27,12 @@ export async function POST(request: Request) {
 
         if (!userId) {
           throw new Error('Unauthorized');
+        }
+
+        // Check Redis rate limit per user
+        const rateLimit = await checkRateLimit('upload', userId);
+        if (!rateLimit.success) {
+          throw new Error('Rate limit exceeded. Please wait before uploading more files.');
         }
 
         return {

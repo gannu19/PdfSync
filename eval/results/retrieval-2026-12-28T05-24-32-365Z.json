@@ -1,0 +1,54 @@
+{
+  "commitHash": "2fc42c868be9c8d9d27ce76c1e1e8358cd1951e4",
+  "date": "2026-12-28T05:24:32.365Z",
+  "verified": false,
+  "includeUnreviewed": true,
+  "selectedQuestionCount": 0,
+  "metricQuestionCount": 0,
+  "summaryCount": 0,
+  "unanswerableCount": 0,
+  "summaryRouteCount": 0,
+  "embeddedChunkShare": 0,
+  "latenciesMs": {
+    "embedding": {
+      "p50": 0,
+      "p95": 0
+    },
+    "ranking": {
+      "p50": 0,
+      "p95": 0
+    }
+  },
+  "overall": {
+    "1": {
+      "recall": 0,
+      "precision": 0,
+      "hitRate": 0,
+      "rr": 0,
+      "ndcg": 0
+    },
+    "3": {
+      "recall": 0,
+      "precision": 0,
+      "hitRate": 0,
+      "rr": 0,
+      "ndcg": 0
+    },
+    "5": {
+      "recall": 0,
+      "precision": 0,
+      "hitRate": 0,
+      "rr": 0,
+      "ndcg": 0
+    },
+    "10": {
+      "recall": 0,
+      "precision": 0,
+      "hitRate": 0,
+      "rr": 0,
+      "ndcg": 0
+    }
+  },
+  "byQuestionType": {},
+  "perQuestion": []
+}
