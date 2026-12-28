@@ -1,0 +1,1447 @@
+{
+  "commitHash": "7601894a95dcf871b16ae219096117808813184b",
+  "date": "2026-12-28T06:50:43.903Z",
+  "mode": "embeddings",
+  "label": "unreviewed",
+  "book": {
+    "slug": "masters-thesis",
+    "title": "Masters Thesis "
+  },
+  "chunkCount": 18,
+  "embeddedChunkCount": 18,
+  "embeddedChunkShare": 1,
+  "summaryRouteCount": 1,
+  "latenciesMs": {
+    "embedding": {
+      "p50": 0,
+      "p95": 0
+    },
+    "ranking": {
+      "p50": 2,
+      "p95": 5
+    }
+  },
+  "overall": {
+    "1": {
+      "recall": 0.6129032258064516,
+      "precision": 0.6129032258064516,
+      "hitRate": 0.6129032258064516,
+      "mrr": 0.6129032258064516,
+      "ndcg": 0.6129032258064516
+    },
+    "3": {
+      "recall": 0.7419354838709677,
+      "precision": 0.3763440860215053,
+      "hitRate": 0.7419354838709677,
+      "mrr": 0.6666666666666667,
+      "ndcg": 0.6858664357142876
+    },
+    "5": {
+      "recall": 0.8064516129032258,
+      "precision": 0.25806451612903236,
+      "hitRate": 0.8064516129032258,
+      "mrr": 0.6827956989247312,
+      "ndcg": 0.7136520201061195
+    },
+    "10": {
+      "recall": 0.8387096774193549,
+      "precision": 0.14193548387096774,
+      "hitRate": 0.8387096774193549,
+      "mrr": 0.6863799283154122,
+      "ndcg": 0.7233626651275382
+    }
+  },
+  "textTable": {
+    "1": {
+      "recall": 0.7307692307692307,
+      "precision": 0.7307692307692307,
+      "hitRate": 0.7307692307692307,
+      "mrr": 0.7307692307692307,
+      "ndcg": 0.7307692307692307
+    },
+    "3": {
+      "recall": 0.8846153846153846,
+      "precision": 0.4487179487179486,
+      "hitRate": 0.8846153846153846,
+      "mrr": 0.7948717948717949,
+      "ndcg": 0.8177638271978045
+    },
+    "5": {
+      "recall": 0.9615384615384616,
+      "precision": 0.3076923076923078,
+      "hitRate": 0.9615384615384616,
+      "mrr": 0.8141025641025641,
+      "ndcg": 0.8508927932034501
+    },
+    "10": {
+      "recall": 1,
+      "precision": 0.16923076923076924,
+      "hitRate": 1,
+      "mrr": 0.8183760683760684,
+      "ndcg": 0.8624708699597571
+    }
+  },
+  "text": {
+    "1": {
+      "recall": 0.6666666666666666,
+      "precision": 0.6666666666666666,
+      "hitRate": 0.6666666666666666,
+      "mrr": 0.6666666666666666,
+      "ndcg": 0.6666666666666666
+    },
+    "3": {
+      "recall": 0.8571428571428571,
+      "precision": 0.39682539682539675,
+      "hitRate": 0.8571428571428571,
+      "mrr": 0.746031746031746,
+      "ndcg": 0.7743742622449007
+    },
+    "5": {
+      "recall": 0.9523809523809523,
+      "precision": 0.28571428571428586,
+      "hitRate": 0.9523809523809523,
+      "mrr": 0.7698412698412699,
+      "ndcg": 0.8153910772995097
+    },
+    "10": {
+      "recall": 1,
+      "precision": 0.1619047619047619,
+      "hitRate": 1,
+      "mrr": 0.7751322751322751,
+      "ndcg": 0.8297258389977945
+    }
+  },
+  "table": {
+    "1": {
+      "recall": 1,
+      "precision": 1,
+      "hitRate": 1,
+      "mrr": 1,
+      "ndcg": 1
+    },
+    "3": {
+      "recall": 1,
+      "precision": 0.6666666666666666,
+      "hitRate": 1,
+      "mrr": 1,
+      "ndcg": 1
+    },
+    "5": {
+      "recall": 1,
+      "precision": 0.4,
+      "hitRate": 1,
+      "mrr": 1,
+      "ndcg": 1
+    },
+    "10": {
+      "recall": 1,
+      "precision": 0.2,
+      "hitRate": 1,
+      "mrr": 1,
+      "ndcg": 1
+    }
+  },
+  "graph": {
+    "1": {
+      "recall": 0,
+      "precision": 0,
+      "hitRate": 0,
+      "mrr": 0,
+      "ndcg": 0
+    },
+    "3": {
+      "recall": 0,
+      "precision": 0,
+      "hitRate": 0,
+      "mrr": 0,
+      "ndcg": 0
+    },
+    "5": {
+      "recall": 0,
+      "precision": 0,
+      "hitRate": 0,
+      "mrr": 0,
+      "ndcg": 0
+    },
+    "10": {
+      "recall": 0,
+      "precision": 0,
+      "hitRate": 0,
+      "mrr": 0,
+      "ndcg": 0
+    }
+  },
+  "perQuestion": [
+    {
+      "id": "q001",
+      "type": "text",
+      "question": "Who supervised this project?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "Who supervised this project?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q002",
+      "type": "text",
+      "question": "What is the atomic number of scandium?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What is the atomic number of scandium?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q003",
+      "type": "text",
+      "question": "Which minerals contain scandium?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "Which minerals contain scandium?",
+      "factRanks": {
+        "fact_1": 4
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 0.25,
+          "ndcg": 0.43067655807339306
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 0.25,
+          "ndcg": 0.43067655807339306
+        }
+      }
+    },
+    {
+      "id": "q004",
+      "type": "text",
+      "question": "In which year was scandium discovered?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "In which year was scandium discovered?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q005",
+      "type": "text",
+      "question": "What are the applications of aluminium-scandium alloys?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What are the applications of aluminium-scandium alloys?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q006",
+      "type": "text",
+      "question": "Which technique is widely used to separate scandium from aqueous solutions?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "Which technique is widely used to separate scandium from aqueous solutions?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q007",
+      "type": "text",
+      "question": "What equation represents the overall reaction?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What equation represents the overall reaction?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.6666666666666666,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q008",
+      "type": "text",
+      "question": "Why is ammonium chloride used in the synthesis?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "Why is ammonium chloride used in the synthesis?",
+      "factRanks": {
+        "fact_1": 4
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 0.25,
+          "ndcg": 0.43067655807339306
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 0.25,
+          "ndcg": 0.43067655807339306
+        }
+      }
+    },
+    {
+      "id": "q009",
+      "type": "text",
+      "question": "What equipment was used for the experiments?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What equipment was used for the experiments?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q010",
+      "type": "text",
+      "question": "What temperature range was studied?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What temperature range was studied?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.6666666666666666,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.6,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.3,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q011",
+      "type": "text",
+      "question": "How many grams of NH4Cl were used with the oxide?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "How many grams of NH4Cl were used with the oxide?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q012",
+      "type": "text",
+      "question": "What atmosphere was used in the furnace?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What atmosphere was used in the furnace?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.6666666666666666,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q013",
+      "type": "text",
+      "question": "Which crystalline phases were identified by XRD?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "Which crystalline phases were identified by XRD?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q014",
+      "type": "text",
+      "question": "What happens to ScOCl at 600 °C with a 1:1 ratio?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What happens to ScOCl at 600 °C with a 1:1 ratio?",
+      "factRanks": {
+        "fact_1": 3
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 0.3333333333333333,
+          "ndcg": 0.5
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 0.3333333333333333,
+          "ndcg": 0.5
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 0.3333333333333333,
+          "ndcg": 0.5
+        }
+      }
+    },
+    {
+      "id": "q015",
+      "type": "text",
+      "question": "Why is the 71.5 wt% value considered overestimated?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "Why is the 71.5 wt% value considered overestimated?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.6666666666666666,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q016",
+      "type": "text",
+      "question": "What is the maximum ScOCl fraction obtained?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What is the maximum ScOCl fraction obtained?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.6666666666666666,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.3,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q017",
+      "type": "text",
+      "question": "Which refinement method was used with XRD?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "Which refinement method was used with XRD?",
+      "factRanks": {
+        "fact_1": 2
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.6666666666666666,
+          "hitRate": 1,
+          "mrr": 0.5,
+          "ndcg": 0.6309297535714575
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 0.5,
+          "ndcg": 0.6309297535714575
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.3,
+          "hitRate": 1,
+          "mrr": 0.5,
+          "ndcg": 0.6309297535714575
+        }
+      }
+    },
+    {
+      "id": "q018",
+      "type": "text",
+      "question": "What future work is suggested?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What future work is suggested?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q019",
+      "type": "text",
+      "question": "What does ND stand for?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What does ND stand for?",
+      "factRanks": {
+        "fact_1": 3
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 0.3333333333333333,
+          "ndcg": 0.5
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 0.3333333333333333,
+          "ndcg": 0.5
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 0.3333333333333333,
+          "ndcg": 0.5
+        }
+      }
+    },
+    {
+      "id": "q020",
+      "type": "text",
+      "question": "Tell me about the research gap of this study",
+      "reviewed": false,
+      "route": "summary",
+      "standaloneQuery": "Tell me about the research gap of this study",
+      "factRanks": {
+        "fact_1": 9
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "5": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 0.1111111111111111,
+          "ndcg": 0.3010299956639812
+        }
+      }
+    },
+    {
+      "id": "q021",
+      "type": "text",
+      "question": "What are the objectives of the study?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What are the objectives of the study?",
+      "factRanks": {
+        "fact_1": 2
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.6666666666666666,
+          "hitRate": 1,
+          "mrr": 0.5,
+          "ndcg": 0.6309297535714575
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 0.5,
+          "ndcg": 0.6309297535714575
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 0.5,
+          "ndcg": 0.6309297535714575
+        }
+      }
+    },
+    {
+      "id": "q022",
+      "type": "table",
+      "question": "What is the ScOCl fraction at 500 °C for the 1:2 ratio?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What is the ScOCl fraction at 500 °C for the 1:2 ratio?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.6666666666666666,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q023",
+      "type": "table",
+      "question": "What is the ScOCl fraction at 700 °C for the 1:3.5 ratio?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What is the ScOCl fraction at 700 °C for the 1:3.5 ratio?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.6,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.3,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q024",
+      "type": "table",
+      "question": "What is the ScOCl fraction at 600 °C for the 1:2 ratio?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What is the ScOCl fraction at 600 °C for the 1:2 ratio?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.6666666666666666,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q025",
+      "type": "table",
+      "question": "Compare ScOCl fractions at 400 °C across all three ratios",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "Compare ScOCl fractions at 400 °C across all three ratios",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.3333333333333333,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q026",
+      "type": "table",
+      "question": "Does a longer holding time of 3 hours improve ScOCl formation?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "Does a longer holding time of 3 hours improve ScOCl formation?",
+      "factRanks": {
+        "fact_1": 1
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 1,
+          "precision": 1,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "3": {
+          "recall": 1,
+          "precision": 0.6666666666666666,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "5": {
+          "recall": 1,
+          "precision": 0.4,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        },
+        "10": {
+          "recall": 1,
+          "precision": 0.2,
+          "hitRate": 1,
+          "mrr": 1,
+          "ndcg": 1
+        }
+      }
+    },
+    {
+      "id": "q027",
+      "type": "graph",
+      "question": "What is the Sc2O3 fraction at 600 °C for the 1:1 ratio?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What is the Sc2O3 fraction at 600 °C for the 1:1 ratio?",
+      "factRanks": {
+        "fact_1": null
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "5": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "10": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        }
+      }
+    },
+    {
+      "id": "q028",
+      "type": "graph",
+      "question": "What is the Sc2O3 fraction at 500 °C for the 1:3.5 ratio?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What is the Sc2O3 fraction at 500 °C for the 1:3.5 ratio?",
+      "factRanks": {
+        "fact_1": null
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "5": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "10": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        }
+      }
+    },
+    {
+      "id": "q029",
+      "type": "graph",
+      "question": "What is the Sc2O3 fraction at 600 °C for the 1:2 ratio?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What is the Sc2O3 fraction at 600 °C for the 1:2 ratio?",
+      "factRanks": {
+        "fact_1": null
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "5": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "10": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        }
+      }
+    },
+    {
+      "id": "q030",
+      "type": "graph",
+      "question": "What trace amount of ScOCl remains at 500 °C after 3 hours?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What trace amount of ScOCl remains at 500 °C after 3 hours?",
+      "factRanks": {
+        "fact_1": null
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "5": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "10": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        }
+      }
+    },
+    {
+      "id": "q031",
+      "type": "graph",
+      "question": "What is the error bar on the ScOCl fractions?",
+      "reviewed": false,
+      "route": "search",
+      "standaloneQuery": "What is the error bar on the ScOCl fractions?",
+      "factRanks": {
+        "fact_1": null
+      },
+      "metricsByK": {
+        "1": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "3": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "5": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        },
+        "10": {
+          "recall": 0,
+          "precision": 0,
+          "hitRate": 0,
+          "mrr": 0,
+          "ndcg": 0
+        }
+      }
+    }
+  ]
+}

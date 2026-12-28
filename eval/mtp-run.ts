@@ -48,6 +48,11 @@ function metricsAtK(
 
   top.forEach((chunk, index) => {
     const rank = index + 1;
+    const matchesEvidenceFact = evidence.some((fact) => factFound(chunk, fact));
+    if (matchesEvidenceFact) {
+      relevantChunks++;
+    }
+
     const newlyFound = evidence
       .map((fact, factIndex) => ({ fact, factIndex }))
       .filter(({ fact, factIndex }) =>
@@ -55,7 +60,6 @@ function metricsAtK(
       );
 
     if (newlyFound.length > 0) {
-      relevantChunks++;
       dcg += 1 / Math.log2(rank + 1);
       if (firstRelevantRank === null) firstRelevantRank = rank;
       newlyFound.forEach(({ factIndex }) => foundFacts.add(factIndex));

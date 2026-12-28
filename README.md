@@ -219,18 +219,18 @@ The MTP retrieval baseline is based on the `masters-thesis` book with 18 stored 
 | k | Recall@k | Precision@k | HitRate@k | MRR@k | nDCG@k |
 |---:|---:|---:|---:|---:|---:|
 | 1 | 0.4194 | 0.4194 | 0.4194 | 0.4194 | 0.4194 |
-| 3 | 0.7419 | 0.2473 | 0.7419 | 0.5538 | 0.6018 |
-| 5 | 0.8065 | 0.1613 | 0.8065 | 0.5683 | 0.6281 |
-| 10 | 0.8387 | 0.0839 | 0.8387 | 0.5719 | 0.6378 |
+| 3 | 0.7419 | 0.3333 | 0.7419 | 0.5538 | 0.6018 |
+| 5 | 0.8065 | 0.2323 | 0.8065 | 0.5683 | 0.6281 |
+| 10 | 0.8387 | 0.1387 | 0.8387 | 0.5719 | 0.6378 |
 
 ### Embedding mode
 
 | k | Recall@k | Precision@k | HitRate@k | MRR@k | nDCG@k |
 |---:|---:|---:|---:|---:|---:|
 | 1 | 0.6129 | 0.6129 | 0.6129 | 0.6129 | 0.6129 |
-| 3 | 0.7419 | 0.2473 | 0.7419 | 0.6667 | 0.6859 |
-| 5 | 0.8065 | 0.1613 | 0.8065 | 0.6828 | 0.7137 |
-| 10 | 0.8387 | 0.0839 | 0.8387 | 0.6864 | 0.7234 |
+| 3 | 0.7419 | 0.3763 | 0.7419 | 0.6667 | 0.6859 |
+| 5 | 0.8065 | 0.2581 | 0.8065 | 0.6828 | 0.7137 |
+| 10 | 0.8387 | 0.1419 | 0.8387 | 0.6864 | 0.7234 |
 
 ### Text, table, and graph recall at k=10
 
@@ -241,7 +241,7 @@ The MTP retrieval baseline is based on the `masters-thesis` book with 18 stored 
 | Graph | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
 | Text + table | 1.0000 | 1.0000 | 0.6818 | 0.8184 |
 
-See [keyword-only results](eval/results/mtp-keyword-only-2026-12-28T06-42-33-955Z.md) and [embedding results](eval/results/mtp-embeddings-2026-12-28T06-42-33-825Z.md).
+See [keyword-only results](eval/results/mtp-keyword-only-2026-12-28T06-50-43-849Z.md) and [embedding results](eval/results/mtp-embeddings-2026-12-28T06-50-43-903Z.md).
 
 ---
 

@@ -33,11 +33,15 @@ export function metricsAtK(row: MetricRow, k: number): MetricsAtK {
 
   topChunks.forEach((chunk, index) => {
     const rank = index + 1;
+    const matchesQuote = distinctQuotes.some((quote) => isRelevant(chunk, quote));
+    if (matchesQuote) {
+      relevantChunks++;
+    }
+
     const newlyFound = distinctQuotes.filter(
       (quote) => !foundQuotes.has(quote) && isRelevant(chunk, quote),
     );
     if (newlyFound.length > 0) {
-      relevantChunks++;
       dcg += 1 / Math.log2(rank + 1);
       if (firstRelevantRank === 0) firstRelevantRank = rank;
       newlyFound.forEach((quote) => foundQuotes.add(quote));
