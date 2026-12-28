@@ -6,6 +6,11 @@ export type RetrievalSegment = {
   content: string;
   heading?: string;
   embedding?: number[];
+  chunkType?: "heading" | "paragraph" | "table" | "figure" | "toc" | "reference" | "front_matter";
+  sectionPath?: string;
+  pageStart?: number;
+  pageEnd?: number;
+  figureNumber?: number;
 };
 
 export type RetrievalResult = {
@@ -14,6 +19,11 @@ export type RetrievalResult = {
   content: string;
   keywordScore: number;
   vectorScore: number;
+  chunkType?: "heading" | "paragraph" | "table" | "figure" | "toc" | "reference" | "front_matter";
+  sectionPath?: string;
+  pageStart?: number;
+  pageEnd?: number;
+  figureNumber?: number;
 };
 
 export function correctTranscriptWithVocabulary(
@@ -142,6 +152,11 @@ export async function retrieve({
         content: segment.content,
         keywordScore: 0,
         vectorScore: 0,
+        chunkType: segment.chunkType,
+        sectionPath: segment.sectionPath,
+        pageStart: segment.pageStart,
+        pageEnd: segment.pageEnd,
+        figureNumber: segment.figureNumber,
       });
     }
     return { route, standaloneQuery, results };
@@ -225,6 +240,11 @@ export async function retrieve({
       content: segment.content,
       keywordScore,
       vectorScore,
+      chunkType: segment.chunkType,
+      sectionPath: segment.sectionPath,
+      pageStart: segment.pageStart,
+      pageEnd: segment.pageEnd,
+      figureNumber: segment.figureNumber,
     })),
   };
 }

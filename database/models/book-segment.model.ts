@@ -14,11 +14,22 @@ const BookSegmentSchema = new Schema<IBookSegment>({
     heading: { type: String },
     section: { type: String },
     embedding: { type: [Number], default: undefined },
+    ingestionVersion: { type: Number, default: 1, index: true },
+    embeddingModel: { type: String },
+    embeddingDimensions: { type: Number },
+    chunkType: { type: String, enum: ['heading', 'paragraph', 'table', 'figure', 'toc', 'reference', 'front_matter'] },
+    sectionPath: { type: String },
+    pageStart: { type: Number },
+    pageEnd: { type: Number },
+    figureNumber: { type: Number },
     wordCount: { type: Number, required: true },
 }, { timestamps: true });
 
 // Compound indexes for performant lookups and segment ordering
-BookSegmentSchema.index({ bookId: 1, segmentIndex: 1 }, { unique: true });
+BookSegmentSchema.index(
+    { bookId: 1, ingestionVersion: 1, segmentIndex: 1 },
+    { unique: true },
+);
 BookSegmentSchema.index({ bookId: 1, pageNumber: 1 });
 BookSegmentSchema.index({ clerkId: 1, content: 'text' });
 

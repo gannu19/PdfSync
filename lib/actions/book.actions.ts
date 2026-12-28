@@ -202,6 +202,8 @@ export const createBook = async (data: CreateBook) => {
             clerkId: userId,
             slug,
             totalSegments: 0,
+            activeIngestionVersion: 1,
+            activeEmbeddingModel: "gemini-embedding-001",
         });
 
         // Invalidate Redis books list cache
@@ -380,6 +382,9 @@ export const saveBookSegments = async (
                 heading: heading || undefined,
                 section: section || undefined,
                 embedding: embeddings[idx] || undefined,
+                ingestionVersion: 1,
+                embeddingModel: embeddings[idx] ? "gemini-embedding-001" : undefined,
+                embeddingDimensions: embeddings[idx]?.length || undefined,
                 wordCount: wordCount || text.split(/\s+/).length,
             })
         );
@@ -492,6 +497,11 @@ export const askBookQuestion = async (
                 content: segment.content,
                 heading: segment.heading,
                 embedding: segment.embedding,
+                chunkType: segment.chunkType,
+                sectionPath: segment.sectionPath,
+                pageStart: segment.pageStart,
+                pageEnd: segment.pageEnd,
+                figureNumber: segment.figureNumber,
             })),
             question,
             history: conversationHistory,

@@ -17,6 +17,9 @@ const BookSchema = new Schema<IBook>({
     coverBlobKey: { type: String },
     fileSize: { type: Number, required: true },
     totalSegments: { type: Number, default: 0 },
+    activeIngestionVersion: { type: Number, default: 1 },
+    activeEmbeddingModel: { type: String },
+    activeEmbeddingDimensions: { type: Number },
 }, { timestamps: true });
 
 // Export cached Book model or compile a new one if not already created

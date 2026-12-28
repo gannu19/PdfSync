@@ -22,6 +22,9 @@ export interface IBook extends Document {
     coverBlobKey?: string;
     fileSize: number;
     totalSegments: number;
+    activeIngestionVersion: number;
+    activeEmbeddingModel?: string;
+    activeEmbeddingDimensions?: number;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -35,6 +38,14 @@ export interface IBookSegment extends Document {
     heading?: string;
     section?: string;
     embedding?: number[];
+    ingestionVersion: number;
+    embeddingModel?: string;
+    embeddingDimensions?: number;
+    chunkType?: "heading" | "paragraph" | "table" | "figure" | "toc" | "reference" | "front_matter";
+    sectionPath?: string;
+    pageStart?: number;
+    pageEnd?: number;
+    figureNumber?: number;
     wordCount: number;
     createdAt: Date;
     updatedAt: Date;

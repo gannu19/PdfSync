@@ -8,7 +8,13 @@ import Book from "../database/models/book.model";
 import BookSegment from "../database/models/book-segment.model";
 import { retrieve } from "../lib/retrieval";
 
-type EvidenceFact = { any_of: string[] };
+type QuoteEvidenceFact = { any_of: string[]; figure?: never; page?: never };
+type FigureEvidenceFact = {
+  figure: number;
+  page: number;
+  any_of: string[];
+};
+type EvidenceFact = QuoteEvidenceFact | FigureEvidenceFact;
 type DatasetRow = {
   id: string;
   type: "text" | "table" | "graph";
@@ -30,13 +36,39 @@ function collapse(text: string): string {
   return text.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function factFound(chunkContent: string, fact: EvidenceFact): boolean {
-  const chunk = collapse(chunkContent);
-  return fact.any_of.some((quote) => chunk.includes(collapse(quote)));
+type RankedChunk = {
+  content: string;
+  chunkType?: string;
+  pageStart?: number;
+  pageEnd?: number;
+  figureNumber?: number;
+};
+
+function factFound(chunk: RankedChunk, fact: EvidenceFact): boolean {
+  const content = collapse(chunk.content);
+  const containsValue = fact.any_of.some((quote) =>
+    content.includes(collapse(quote)),
+  );
+  if ("figure" in fact && typeof fact.figure === "number" && typeof fact.page === "number") {
+    const start = chunk.pageStart;
+    const end = chunk.pageEnd ?? start;
+    const coversPage =
+      start !== undefined &&
+      end !== undefined &&
+      start <= fact.page &&
+      end >= fact.page;
+    return (
+      chunk.chunkType === "figure" &&
+      chunk.figureNumber === fact.figure &&
+      coversPage &&
+      containsValue
+    );
+  }
+  return containsValue;
 }
 
 function metricsAtK(
-  chunks: string[],
+  chunks: RankedChunk[],
   evidence: EvidenceFact[],
   k: number,
 ): Metrics {
@@ -119,8 +151,15 @@ async function main() {
   const args = process.argv.slice(2);
   const bookArgIndex = args.indexOf("--book");
   const slug = bookArgIndex >= 0 ? args[bookArgIndex + 1] : undefined;
+  const versionArgIndex = args.indexOf("--version");
+  const ingestionVersion = versionArgIndex >= 0
+    ? Number(args[versionArgIndex + 1])
+    : 1;
+  if (!Number.isInteger(ingestionVersion) || ingestionVersion < 1) {
+    throw new Error("--version must be a positive integer");
+  }
   const keywordOnly = args.includes("--keyword-only");
-  if (!slug) throw new Error("Usage: npx tsx --env-file=.env.local eval/mtp-run.ts --book <slug> [--keyword-only]");
+  if (!slug) throw new Error("Usage: npx tsx --env-file=.env.local eval/mtp-run.ts --book <slug> [--keyword-only] [--version <number>]");
 
   const datasetPath = path.join(process.cwd(), "eval", "mtp_eval_dataset.jsonl");
   if (!fs.existsSync(datasetPath)) {
@@ -134,7 +173,15 @@ async function main() {
   await connectToDatabase();
   const book = await Book.findOne({ slug }).lean();
   if (!book) throw new Error(`Book not found: ${slug}`);
-  const segments = await BookSegment.find({ bookId: book._id })
+  const segments = await BookSegment.find({
+    bookId: book._id,
+    $or: [
+      { ingestionVersion },
+      ...(ingestionVersion === 1
+        ? [{ ingestionVersion: { $exists: false } }]
+        : []),
+    ],
+  })
     .sort({ segmentIndex: 1 })
     .lean();
   if (segments.length === 0) throw new Error(`Book has no stored chunks: ${slug}`);
@@ -181,6 +228,11 @@ async function main() {
         content: segment.content,
         heading: segment.heading,
         embedding: segment.embedding,
+        chunkType: segment.chunkType,
+        sectionPath: segment.sectionPath,
+        pageStart: segment.pageStart,
+        pageEnd: segment.pageEnd,
+        figureNumber: segment.figureNumber,
       })),
       question: row.question,
       history: row.history,
@@ -193,7 +245,13 @@ async function main() {
     rankingLatencies.push(Math.max(0, rankingLatency));
     if (retrieval.route === "summary") summaryRouteCount++;
 
-    const chunkContents = retrieval.results.map((result) => result.content);
+    const chunkContents: RankedChunk[] = retrieval.results.map((result) => ({
+      content: result.content,
+      chunkType: result.chunkType,
+      pageStart: result.pageStart,
+      pageEnd: result.pageEnd,
+      figureNumber: result.figureNumber,
+    }));
     const ranks: Record<string, number | null> = {};
     row.evidence.forEach((fact, factIndex) => {
       let rank: number | null = null;
