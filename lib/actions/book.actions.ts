@@ -24,6 +24,7 @@ import {
     embedTextBatch,
     formatEmbeddingDocument,
 } from "@/lib/embedding";
+import { CURRENT_EMBEDDING, storedEmbeddingConfig } from "@/lib/embedding-config";
 
 async function getAuthenticatedUserId(): Promise<string | null> {
     const { userId } = await auth();
@@ -217,7 +218,6 @@ export const createBook = async (data: CreateBook) => {
             slug,
             totalSegments: 0,
             activeIngestionVersion: 1,
-            activeEmbeddingModel: "gemini-embedding-001",
         });
 
         // Invalidate Redis books list cache
@@ -281,8 +281,9 @@ export const deleteBook = async (bookId: string) => {
             console.warn("Notice: Blob file cleanup skipped/failed:", blobErr);
         }
 
-        // Delete all associated book segments from database
+        // Delete all associated book segments and extracted blocks from database
         await BookSegment.deleteMany(ownedSegmentFilter(userId, { bookId }));
+        await ExtractedBlock.deleteMany(ownedSegmentFilter(userId, { bookId }));
 
         // Delete book document
         await Book.deleteOne(ownedBookFilter(userId, { _id: bookId }));
@@ -315,8 +316,8 @@ export const deleteBook = async (bookId: string) => {
  */
 async function generateEmbedding(
     text: string,
-    model: string = "gemini-embedding-2",
-    dimensions: number = 768,
+    model: string,
+    dimensions: number,
 ): Promise<number[] | null> {
     try {
         return await embedText(text, "query", {
@@ -483,6 +484,19 @@ export const ingestBookLayout = async (bookId: string) => {
             );
         }
 
+        const chunks = layoutBlocksToChunks(extractedBlocks);
+        if (chunks.length === 0) {
+            throw new Error("No text could be extracted from this PDF");
+        }
+        // Embed first: if this fails, nothing is written and the book is marked failed.
+        const vectors = await embedTextBatch(
+            chunks.map((chunk) =>
+                formatEmbeddingDocument(book.title, chunk.section || "", chunk.text),
+            ),
+            "document",
+            CURRENT_EMBEDDING,
+        );
+
         const ingestionVersion = (book.activeIngestionVersion || 1) + 1;
         await ExtractedBlock.deleteMany(
             ownedSegmentFilter(userId, { bookId, ingestionVersion }),
@@ -500,32 +514,34 @@ export const ingestBookLayout = async (bookId: string) => {
             })),
         );
 
-        const chunks = layoutBlocksToChunks(extractedBlocks);
-        if (chunks.length > 0) {
-            await BookSegment.insertMany(
-                chunks.map((chunk) => ({
-                    clerkId: userId,
-                    bookId,
-                    content: chunk.text,
-                    segmentIndex: chunk.segmentIndex,
-                    pageNumber: chunk.pageNumber || 1,
-                    pageStart: chunk.pageNumber || 1,
-                    pageEnd: chunk.pageNumber || 1,
-                    heading: chunk.heading,
-                    section: chunk.section,
-                    chunkType: chunk.chunkType,
-                    sectionPath: chunk.section,
-                    figureNumber: chunk.figureNumber,
-                    ingestionVersion,
-                    wordCount: chunk.wordCount,
-                })),
-            );
-        }
+        await BookSegment.insertMany(
+            chunks.map((chunk, index) => ({
+                embedding: vectors[index],
+                embeddingModel: CURRENT_EMBEDDING.model,
+                embeddingDimensions: CURRENT_EMBEDDING.dimensions,
+                clerkId: userId,
+                bookId,
+                content: chunk.text,
+                segmentIndex: chunk.segmentIndex,
+                pageNumber: chunk.pageNumber || 1,
+                pageStart: chunk.pageNumber || 1,
+                pageEnd: chunk.pageNumber || 1,
+                heading: chunk.heading,
+                section: chunk.section,
+                chunkType: chunk.chunkType,
+                sectionPath: chunk.section,
+                figureNumber: chunk.figureNumber,
+                ingestionVersion,
+                wordCount: chunk.wordCount,
+            })),
+        );
 
         await Book.updateOne(
             ownedBookFilter(userId, { _id: bookId }),
             {
                 activeIngestionVersion: ingestionVersion,
+                activeEmbeddingModel: CURRENT_EMBEDDING.model,
+                activeEmbeddingDimensions: CURRENT_EMBEDDING.dimensions,
                 totalSegments: chunks.length,
                 ingestionStatus: "completed",
                 ingestionError: undefined,
@@ -800,104 +816,6 @@ export const embedFigurePages = async (
 };
 
 /**
- * Bulk inserts parsed text segments for a book, generates vector embeddings if Gemini API key is active,
- * and updates the totalSegments count on the Book document.
- * 
- * @param {string} bookId Target Book ObjectId
- * @param {TextSegment[]} segments Array of text segments containing page and heading metadata
- * @returns {Promise<{ success: boolean; data?: { segmentsCreated: number }; error?: any }>}
- */
-export const saveBookSegments = async (
-    bookId: string,
-    segments: TextSegment[]
-) => {
-    let userId: string | null = null;
-    try {
-        userId = await getAuthenticatedUserId();
-        if (!userId) {
-            return { success: false, error: "Unauthorized" };
-        }
-
-        await connectToDatabase();
-
-        const ownedBook = await Book.findOne(
-            ownedBookFilter(userId, { _id: bookId }),
-        ).lean();
-        if (!ownedBook) {
-            return { success: false, error: "Book not found" };
-        }
-
-        console.log(`Saving ${segments.length} book segments with page metadata and vector embeddings...`);
-
-        // Generate vector embeddings if Gemini API key exists
-        const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-        let embeddings: (number[] | null)[] = [];
-
-        if (apiKey && segments.length > 0) {
-            console.log("Generating vector embeddings for book segments...");
-            try {
-                // Generate embeddings in parallel batches
-                embeddings = await Promise.all(
-                    segments.map(seg => generateEmbedding(seg.text))
-                );
-            } catch (embedErr) {
-                console.error("Failed to generate vector embeddings during ingestion:", embedErr);
-            }
-        }
-
-        const segmentsToInsert = segments.map(
-            ({ text, segmentIndex, pageNumber, heading, section, wordCount }, idx) => ({
-                clerkId: userId,
-                bookId,
-                content: text,
-                segmentIndex,
-                pageNumber: pageNumber || 1,
-                heading: heading || undefined,
-                section: section || undefined,
-                embedding: embeddings[idx] || undefined,
-                ingestionVersion: 1,
-                embeddingModel: embeddings[idx] ? "gemini-embedding-001" : undefined,
-                embeddingDimensions: embeddings[idx]?.length || undefined,
-                wordCount: wordCount || text.split(/\s+/).length,
-            })
-        );
-
-        await BookSegment.insertMany(segmentsToInsert);
-
-        await Book.updateOne(ownedBookFilter(userId, { _id: bookId }), {
-            totalSegments: segments.length,
-        });
-
-        console.log("Book segments with vector embeddings and page metadata saved successfully");
-
-        return {
-            success: true,
-            data: {
-                segmentsCreated: segments.length,
-            },
-        };
-
-    } catch (e) {
-        console.error("Error saving book segments: ", e);
-
-        if (userId) {
-            await Book.updateOne(
-                ownedBookFilter(userId, { _id: bookId }),
-                {
-                    ingestionStatus: "failed",
-                    ingestionError: e instanceof Error ? e.message : "Segment saving failed",
-                },
-            );
-        }
-
-        return {
-            success: false,
-            error: e,
-        };
-    }
-};
-
-/**
  * Executes a Retrieval-Augmented Generation (RAG) query against a book's stored text segments.
  * Performs speech transcript correction, history-aware query rewriting, hybrid keyword + vector search,
  * and passes grounded context to Gemini LLM with enforced page citations.
@@ -940,12 +858,8 @@ export const askBookQuestion = async (
         }
 
         const activeIngestionVersion = book.activeIngestionVersion || 1;
-        const activeEmbeddingModel =
-            book.activeEmbeddingModel || "gemini-embedding-001";
-        const activeEmbeddingDimensions =
-            book.activeEmbeddingDimensions || 768;
         const cacheKey = isStandalone
-            ? `qa:${userId}:${bookId}:v${activeIngestionVersion}:${activeEmbeddingModel}:${activeEmbeddingDimensions}:${normalizedQ}`
+            ? `qa:${userId}:${bookId}:v${activeIngestionVersion}:${book.activeEmbeddingModel || "legacy"}:${normalizedQ}`
             : null;
 
         // 1. Try Redis Cache for standalone questions
@@ -979,17 +893,14 @@ export const askBookQuestion = async (
             };
         }
 
-        const mismatchedSegments = allSegments.filter((segment) => {
-            if (!segment.embedding || segment.embedding.length === 0) return false;
-            if (segment.embeddingDimensions && segment.embeddingDimensions !== activeEmbeddingDimensions) {
-                return true;
-            }
-            return segment.embedding.length !== activeEmbeddingDimensions;
-        });
-        if (mismatchedSegments.length > 0) {
+        let embeddingConfig;
+        try {
+            embeddingConfig = storedEmbeddingConfig(allSegments);
+        } catch (mismatch) {
+            console.error(mismatch);
             return {
                 success: false,
-                answer: "The book embedding model or dimensions do not match the active retrieval version.",
+                answer: "This book has mixed embeddings and needs to be re-processed.",
                 citations: [],
             };
         }
@@ -1011,18 +922,11 @@ export const askBookQuestion = async (
             history: conversationHistory,
             bookTitle: book.title,
             bookAuthor: book.author,
-            embed: async (query) => {
-                const vector = await generateEmbedding(
-                    query,
-                    activeEmbeddingModel,
-                    activeEmbeddingDimensions,
-                );
-                return vector;
-            },
-            pageSearch:
-                process.env.PAGE_IMAGE_SEARCH_ENABLED === "true"
-                    ? { enabled: true }
-                    : undefined,
+            // No stored vectors means keyword-only search.
+            embed: async (query) =>
+                embeddingConfig
+                    ? generateEmbedding(query, embeddingConfig.model, embeddingConfig.dimensions)
+                    : null,
         });
         const correctedQuery = correctTranscriptWithVocabulary(
             question,

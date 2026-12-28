@@ -11,7 +11,8 @@
     "eval": "tsx --env-file=.env.local eval/run.ts",
     "eval:draft": "tsx --env-file=.env.local eval/draft.ts",
     "eval:mtp": "tsx --env-file=.env.local eval/mtp-run.ts",
-    "eval:answers": "tsx --env-file=.env.local eval/answer-images.ts"
+    "eval:answers": "tsx --env-file=.env.local eval/answer-images.ts",
+    "migrate:segment-index": "tsx --env-file=.env.local database/migrations/drop-old-segment-index.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -29,6 +30,7 @@
     "mongodb": "^7.5.0",
     "mongoose": "^9.8.0",
     "next": "^15.1.0",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.1.200",
     "react": "19.2.4",
     "react-dom": "19.2.4",

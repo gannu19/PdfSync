@@ -6,6 +6,8 @@ import { connectToDatabase } from "../database/mongoose";
 import Book from "../database/models/book.model";
 import BookSegment from "../database/models/book-segment.model";
 import { retrieve } from "../lib/retrieval";
+import { embedText } from "../lib/embedding";
+import { storedEmbeddingConfig } from "../lib/embedding-config";
 
 type DatasetRow = {
   id: string;
@@ -88,7 +90,14 @@ async function main() {
   await connectToDatabase();
   const book = await Book.findOne({ slug }).lean();
   if (!book) throw new Error(`Book not found: ${slug}`);
-  const segments = await BookSegment.find({ bookId: book._id })
+  const version = book.activeIngestionVersion ?? 1;
+  const segments = await BookSegment.find({
+    bookId: book._id,
+    $or: [
+      { ingestionVersion: version },
+      ...(version === 1 ? [{ ingestionVersion: { $exists: false } }] : []),
+    ],
+  })
     .sort({ segmentIndex: 1 })
     .lean();
   if (segments.length === 0) throw new Error(`Book has no chunks: ${slug}`);
@@ -100,25 +109,9 @@ async function main() {
     .map((line) => JSON.parse(line) as DatasetRow)
     .filter((row) => row.type === "table" || row.type === "graph");
 
-  const embed = async (text: string): Promise<number[] | null> => {
-    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-    if (!apiKey) throw new Error("GEMINI_API_KEY or GOOGLE_API_KEY is required");
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "models/gemini-embedding-001",
-          content: { parts: [{ text: text.slice(0, 2000) }] },
-        }),
-      },
-    );
-    if (!response.ok) return null;
-    const data = await response.json();
-    const values = data?.embedding?.values;
-    return Array.isArray(values) && values.length > 0 ? values : null;
-  };
+  const config = storedEmbeddingConfig(segments);
+  if (!config) throw new Error("Stored chunks have no embeddings");
+  const embed = (text: string) => embedText(text, "query", config);
 
   const { renderPdfPages } = await import("../lib/layout-extraction");
   const pdfResponse = await fetch(book.fileURL);

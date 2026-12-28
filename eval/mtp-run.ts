@@ -15,7 +15,8 @@ import {
   type ChunkVariant,
 } from "../lib/structure-chunking";
 import { extractPdfPageText } from "../lib/layout-extraction";
-import { embedText } from "../lib/embedding";
+import { embedText, embedTextBatch, formatEmbeddingDocument } from "../lib/embedding";
+import { CURRENT_EMBEDDING, storedEmbeddingConfig } from "../lib/embedding-config";
 
 type QuoteEvidenceFact = { any_of: string[]; figure?: never; page?: never };
 type FigureEvidenceFact = {
@@ -137,14 +138,14 @@ async function main() {
   const bookArgIndex = args.indexOf("--book");
   const slug = bookArgIndex >= 0 ? args[bookArgIndex + 1] : undefined;
   const versionArgIndex = args.indexOf("--version");
-  const ingestionVersion = versionArgIndex >= 0
-    ? Number(args[versionArgIndex + 1])
-    : 1;
-  if (!Number.isInteger(ingestionVersion) || ingestionVersion < 1) {
+  const requestedVersion = versionArgIndex >= 0 ? Number(args[versionArgIndex + 1]) : undefined;
+  if (requestedVersion !== undefined && (!Number.isInteger(requestedVersion) || requestedVersion < 1)) {
     throw new Error("--version must be a positive integer");
   }
   const keywordOnly = args.includes("--keyword-only");
-  const pageSearch = args.includes("--page-search");
+  if (args.includes("--page-search")) {
+    throw new Error("--page-search is disabled until page-image search (Phase 5) is finished");
+  }
   const chunkVariantArgIndex = args.indexOf("--chunk-variant");
   const chunkVariant =
     chunkVariantArgIndex >= 0
@@ -154,12 +155,11 @@ async function main() {
     throw new Error("--chunk-variant must be pdfjs-350, markdown-350, or structure-aware");
   }
   const modelArgIndex = args.indexOf("--embedding-model");
-  const embeddingModel =
-    modelArgIndex >= 0 ? args[modelArgIndex + 1] : "gemini-embedding-001";
+  const requestedModel = modelArgIndex >= 0 ? args[modelArgIndex + 1] : undefined;
   const dimensionsArgIndex = args.indexOf("--dimensions");
-  const embeddingDimensions =
-    dimensionsArgIndex >= 0 ? Number(args[dimensionsArgIndex + 1]) : 768;
-  if (![768, 3072].includes(embeddingDimensions)) {
+  const requestedDimensions =
+    dimensionsArgIndex >= 0 ? Number(args[dimensionsArgIndex + 1]) : undefined;
+  if (requestedDimensions !== undefined && ![768, 3072].includes(requestedDimensions)) {
     throw new Error("--dimensions must be 768 or 3072");
   }
   if (!slug) throw new Error("Usage: npx tsx --env-file=.env.local eval/mtp-run.ts --book <slug> [--keyword-only] [--version <number>] [--chunk-variant <variant>] [--embedding-model <model>] [--dimensions <768|3072>]");
@@ -176,6 +176,7 @@ async function main() {
   await connectToDatabase();
   const book = await Book.findOne({ slug }).lean();
   if (!book) throw new Error(`Book not found: ${slug}`);
+  const ingestionVersion = requestedVersion ?? book.activeIngestionVersion ?? 1;
   const storedSegments = await BookSegment.find({
     bookId: book._id,
     $or: [
@@ -208,59 +209,81 @@ async function main() {
     } else {
       const extractedBlocks = await ExtractedBlock.find({
         bookId: book._id,
-        ...(ingestionVersion > 1 ? { ingestionVersion } : {}),
-      }).sort({ page: 1 }).lean();
-      if (extractedBlocks.length > 0) {
-        const blocks = extractedBlocks.map((block) => ({
-          type: block.type,
-          page: block.page,
-          sectionPath: block.sectionPath || "",
-          figureNumber: block.figureNumber,
-          caption: block.caption,
-          markdown: block.markdown,
-          validated: block.validated,
-          validationWarnings: block.validationWarnings || [],
-        }));
-        const chunks =
-          chunkVariant === "structure-aware"
-            ? await chunkStructureAware(blocks)
-            : chunkMarkdownBlocks(blocks);
-        segments = chunks.map((chunk) => ({
-          ...chunk,
-          _id: undefined,
-          bookId: book._id,
-          clerkId: book.clerkId,
-          pageNumber: chunk.pageNumber,
-        })) as typeof storedSegments;
+        ingestionVersion,
+      }).sort({ page: 1, _id: 1 }).lean();
+      if (extractedBlocks.length === 0) {
+        throw new Error(
+          `No extracted blocks for version ${ingestionVersion}; cannot build ${chunkVariant} chunks. Pass --version for a layout-ingested version.`,
+        );
       }
+      const blocks = extractedBlocks.map((block) => ({
+        type: block.type,
+        page: block.page,
+        sectionPath: block.sectionPath || "",
+        figureNumber: block.figureNumber,
+        caption: block.caption,
+        markdown: block.markdown,
+        validated: block.validated,
+        validationWarnings: block.validationWarnings || [],
+      }));
+      const chunks =
+        chunkVariant === "structure-aware"
+          ? await chunkStructureAware(blocks)
+          : chunkMarkdownBlocks(blocks);
+      segments = chunks.map((chunk) => ({
+        ...chunk,
+        _id: undefined,
+        bookId: book._id,
+        clerkId: book.clerkId,
+        content: chunk.text,
+      })) as unknown as typeof storedSegments;
+    }
+    if (chunkVariant === "pdfjs-350") {
+      segments = segments.map((segment) => ({
+        ...segment,
+        content: segment.content ?? (segment as unknown as { text: string }).text,
+      })) as typeof storedSegments;
     }
   }
 
-  const embeddedChunks = segments.filter(
+  // Rebuilt chunks have no vectors yet: embed them here, without writing to the database.
+  let embeddingModel = requestedModel ?? CURRENT_EMBEDDING.model;
+  let embeddingDimensions = requestedDimensions ?? CURRENT_EMBEDDING.dimensions;
+  if (!keywordOnly) {
+    if (chunkVariant) {
+      const vectors = await embedTextBatch(
+        segments.map((segment) =>
+          embeddingModel === "gemini-embedding-2"
+            ? formatEmbeddingDocument(book.title, segment.sectionPath || "", segment.content)
+            : segment.content,
+        ),
+        "document",
+        { model: embeddingModel, dimensions: embeddingDimensions },
+      );
+      segments = segments.map((segment, index) =>
+        Object.assign(segment, { embedding: vectors[index], embeddingModel }),
+      );
+    } else {
+      const stored = storedEmbeddingConfig(segments);
+      if (!stored) throw new Error("Stored chunks have no embeddings. Use --keyword-only or re-ingest.");
+      if (
+        (requestedModel && requestedModel !== stored.model) ||
+        (requestedDimensions && requestedDimensions !== stored.dimensions)
+      ) {
+        throw new Error(
+          `Stored chunks are ${stored.model}/${stored.dimensions}; queries cannot use a different model or size.`,
+        );
+      }
+      embeddingModel = stored.model;
+      embeddingDimensions = stored.dimensions;
+    }
+    const missing = segments.filter((segment) => !segment.embedding?.length).length;
+    if (missing > 0) throw new Error(`${missing} chunks have no embedding`);
+  }
+
+  const embeddedChunkCount = segments.filter(
     (segment) => Array.isArray(segment.embedding) && segment.embedding.length > 0,
   ).length;
-  const embeddedChunkCount = embeddedChunks;
-
-  if (!keywordOnly) {
-    for (const segment of segments) {
-      if (Array.isArray(segment.embedding) && segment.embedding.length > 0) {
-        if (segment.embedding.length !== embeddingDimensions) {
-          throw new Error(
-            `Embedding dimension mismatch: chunk ${segment.segmentIndex} has ${segment.embedding.length}, expected ${embeddingDimensions}. Re-embed the book first.`,
-          );
-        }
-        if (
-          "embeddingModel" in segment &&
-          typeof segment.embeddingModel === "string" &&
-          segment.embeddingModel !== embeddingModel
-        ) {
-          throw new Error(
-            `Embedding model mismatch: chunk ${segment.segmentIndex} uses ${segment.embeddingModel}, expected ${embeddingModel}. Re-embed the book first.`,
-          );
-        }
-      }
-    }
-  }
 
   const cacheDir = path.join(process.cwd(), "eval", ".cache");
   fs.mkdirSync(cacheDir, { recursive: true });
@@ -283,18 +306,14 @@ async function main() {
       if (keywordOnly) return null;
       const key = crypto
         .createHash("sha256")
-        .update(`${embeddingModel}:${embeddingDimensions}:${text}`)
+        .update(`v2:${embeddingModel}:${embeddingDimensions}:${text}`)
         .digest("hex");
-      if (cache[key]) {
-        if (pageSearch) pageQueryVector = cache[key];
-        return cache[key];
-      }
+      if (cache[key]) return cache[key];
       const started = Date.now();
       const embedding = await embedText(text, "query", {
         model: embeddingModel,
         dimensions: embeddingDimensions,
       });
-      if (pageSearch) pageQueryVector = embedding;
       queryLatency += Date.now() - started;
       cache[key] = embedding;
       fs.writeFileSync(cachePath, JSON.stringify(cache, null, 2));
@@ -302,7 +321,6 @@ async function main() {
     };
 
     const rankingStarted = Date.now();
-    let pageQueryVector: number[] | undefined;
     const retrieval = await retrieve({
       segments: segments.map((segment) => ({
         segmentIndex: segment.segmentIndex,
@@ -315,17 +333,12 @@ async function main() {
         pageStart: segment.pageStart,
         pageEnd: segment.pageEnd,
         figureNumber: segment.figureNumber,
-        pageImageEmbedding: segment.pageImageEmbedding,
       })),
       question: row.question,
       history: row.history,
       bookTitle: book.title,
       bookAuthor: book.author,
       embed,
-      pageSearch: pageSearch ? { enabled: true } : undefined,
-      pageSearch: pageSearch
-        ? { enabled: true, queryVector: pageQueryVector }
-        : undefined,
     });
     const rankingLatency = Date.now() - rankingStarted - queryLatency;
     embeddingLatencies.push(queryLatency);
@@ -420,12 +433,9 @@ async function main() {
     date,
     mode,
     chunkVariant: chunkVariant || "stored",
-    pageSearch,
-    pageImageEmbeddingCandidates: segments.filter((segment) =>
-      Array.isArray(segment.pageImageEmbedding),
-    ).length,
-    embeddingModel,
-    embeddingDimensions,
+    ingestionVersion,
+    embeddingModel: keywordOnly ? null : embeddingModel,
+    embeddingDimensions: keywordOnly ? null : embeddingDimensions,
     label: unreviewed ? "unreviewed" : "reviewed",
     book: { slug, title: book.title },
     chunkCount: segments.length,

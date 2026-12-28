@@ -61,7 +61,7 @@ export async function embedText(
   }
 
   const formatted =
-    task === "query"
+    task === "query" && model === "gemini-embedding-2"
       ? formatEmbeddingQuery(text)
       : text;
   const apiKey = getApiKey(options.apiKey);

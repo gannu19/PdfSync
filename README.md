@@ -289,3 +289,12 @@ Distributed under the MIT License. See `LICENSE` for more information.
   <br />
   Made with ❤️ by <b>Ganapathi</b>
 </div>
+
+## Upgrading an existing database
+
+Ingestion is versioned, so the old unique index on `bookId + segmentIndex` must be replaced. Back up the database, then run:
+
+```bash
+npm run migrate:segment-index             # dry run, changes nothing
+npm run migrate:segment-index -- --apply
+```

@@ -3,6 +3,8 @@ const path = require('path');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Native and worker-based packages that must not be bundled by webpack
+  serverExternalPackages: ['@napi-rs/canvas', 'pdfjs-dist'],
   outputFileTracingRoot: path.resolve(__dirname),
   images: {
     remotePatterns: [
