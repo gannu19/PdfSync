@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "tsx --test",
     "eval": "tsx --env-file=.env.local eval/run.ts",
-    "eval:draft": "tsx --env-file=.env.local eval/draft.ts"
+    "eval:draft": "tsx --env-file=.env.local eval/draft.ts",
+    "eval:mtp": "tsx --env-file=.env.local eval/mtp-run.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",

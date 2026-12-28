@@ -1,0 +1,31 @@
+{"id":"q001","type":"text","question":"Who supervised this project?","history":[],"evidence":[{"any_of":["Under the supervision of","my supervisor, Prof. Chenna Rao Borra","Professor Chenna Rao Borra"]}],"reviewed":false}
+{"id":"q002","type":"text","question":"What is the atomic number of scandium?","history":[],"evidence":[{"any_of":["with an atomic number of 21"]}],"reviewed":false}
+{"id":"q003","type":"text","question":"Which minerals contain scandium?","history":[],"evidence":[{"any_of":["Minerals such as thortveitite"]}],"reviewed":false}
+{"id":"q004","type":"text","question":"In which year was scandium discovered?","history":[],"evidence":[{"any_of":["followed its 1879 discovery"]}],"reviewed":false}
+{"id":"q005","type":"text","question":"What are the applications of aluminium-scandium alloys?","history":[],"evidence":[{"any_of":["suitable for aerospace, automotive, and sporting applications"]}],"reviewed":false}
+{"id":"q006","type":"text","question":"Which technique is widely used to separate scandium from aqueous solutions?","history":[],"evidence":[{"any_of":["Solvent extraction is widely employed"]}],"reviewed":false}
+{"id":"q007","type":"text","question":"What equation represents the overall reaction?","history":[],"evidence":[{"any_of":["Sc₂O₃ + 2NH₄Cl → 2ScOCl + 2NH₃ + H₂O"]}],"reviewed":false}
+{"id":"q008","type":"text","question":"Why is ammonium chloride used in the synthesis?","history":[],"evidence":[{"any_of":["generates reactive chlorine-containing species","chlorinating agent to facilitate"]}],"reviewed":false}
+{"id":"q009","type":"text","question":"What equipment was used for the experiments?","history":[],"evidence":[{"any_of":["muffle furnace for thermal treatment"]}],"reviewed":false}
+{"id":"q010","type":"text","question":"What temperature range was studied?","history":[],"evidence":[{"any_of":["over a range of 400–700 °C","conducted at temperatures of 400, 500, 600 and 700 °C","Experiments were conducted at 400–700 °C"]}],"reviewed":false}
+{"id":"q011","type":"text","question":"How many grams of NH4Cl were used with the oxide?","history":[],"evidence":[{"any_of":["2.67 grams of NH 4 Cl"]}],"reviewed":false}
+{"id":"q012","type":"text","question":"What atmosphere was used in the furnace?","history":[],"evidence":[{"any_of":["under an air atmosphere","under atmospheric conditions"]}],"reviewed":false}
+{"id":"q013","type":"text","question":"Which crystalline phases were identified by XRD?","history":[],"evidence":[{"any_of":["Three major crystalline phases were identified"]}],"reviewed":false}
+{"id":"q014","type":"text","question":"What happens to ScOCl at 600 °C with a 1:1 ratio?","history":[],"evidence":[{"any_of":["At 600 °C, the ScOCl phase is not detected"]}],"reviewed":false}
+{"id":"q015","type":"text","question":"Why is the 71.5 wt% value considered overestimated?","history":[],"evidence":[{"any_of":["unindexed crystalline phases are present","unindexed phases are present"]}],"reviewed":false}
+{"id":"q016","type":"text","question":"What is the maximum ScOCl fraction obtained?","history":[],"evidence":[{"any_of":["maximum estimated ScOCl crystalline phase fraction of 87.2","highest estimated ScOCl fraction of 87.2","maximum experimentally estimated ScOCl fraction of 87.2","increases significantly to 87.2"]}],"reviewed":false}
+{"id":"q017","type":"text","question":"Which refinement method was used with XRD?","history":[],"evidence":[{"any_of":["Rietveld refinement"]}],"reviewed":false}
+{"id":"q018","type":"text","question":"What future work is suggested?","history":[],"evidence":[{"any_of":["controlled argon (Ar) and Nitrogen"]}],"reviewed":false}
+{"id":"q019","type":"text","question":"What does ND stand for?","history":[],"evidence":[{"any_of":["ND – Not Detected","ND = Not detected"]}],"reviewed":false}
+{"id":"q020","type":"text","question":"Tell me about the research gap of this study","history":[],"evidence":[{"any_of":["optimization of individual scandium compound synthesis routes remains important"]}],"reviewed":false}
+{"id":"q021","type":"text","question":"What are the objectives of the study?","history":[],"evidence":[{"any_of":["To identify favourable synthesis conditions"]}],"reviewed":false}
+{"id":"q022","type":"table","question":"What is the ScOCl fraction at 500 °C for the 1:2 ratio?","history":[],"evidence":[{"any_of":["500 °C 34.8% 79.6% 87.2%","reaching 79.6 wt%","to 79.6 wt% at 500"]}],"reviewed":false}
+{"id":"q023","type":"table","question":"What is the ScOCl fraction at 700 °C for the 1:3.5 ratio?","history":[],"evidence":[{"any_of":["700 °C ND ND 31.3%","phase fraction of 31.3 wt%","31.3 wt% at 700"]}],"reviewed":false}
+{"id":"q024","type":"table","question":"What is the ScOCl fraction at 600 °C for the 1:2 ratio?","history":[],"evidence":[{"any_of":["600 °C ND 52.8% 64.6%","decreases to 52.8 wt%","reduction to 52.8 wt%"]}],"reviewed":false}
+{"id":"q025","type":"table","question":"Compare ScOCl fractions at 400 °C across all three ratios","history":[],"evidence":[{"any_of":["400 °C 41.8% 69.3% 71.5%"]}],"reviewed":false}
+{"id":"q026","type":"table","question":"Does a longer holding time of 3 hours improve ScOCl formation?","history":[],"evidence":[{"any_of":["increasing the holding time from 2 to 3 hours does not improve","from 2 to 3 hours at a 1:1 molar ratio did not"]}],"reviewed":false}
+{"id":"q027","type":"graph","question":"What is the Sc2O3 fraction at 600 °C for the 1:1 ratio?","history":[],"evidence":[{"any_of":["96.5"]}],"reviewed":false}
+{"id":"q028","type":"graph","question":"What is the Sc2O3 fraction at 500 °C for the 1:3.5 ratio?","history":[],"evidence":[{"any_of":["11.4 wt"]}],"reviewed":false}
+{"id":"q029","type":"graph","question":"What is the Sc2O3 fraction at 600 °C for the 1:2 ratio?","history":[],"evidence":[{"any_of":["46.9"]}],"reviewed":false}
+{"id":"q030","type":"graph","question":"What trace amount of ScOCl remains at 500 °C after 3 hours?","history":[],"evidence":[{"any_of":["trace ~3.7"]}],"reviewed":false}
+{"id":"q031","type":"graph","question":"What is the error bar on the ScOCl fractions?","history":[],"evidence":[{"any_of":["±5 wt"]}],"reviewed":false}
