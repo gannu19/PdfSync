@@ -7,6 +7,15 @@ import { connectToDatabase } from "../database/mongoose";
 import Book from "../database/models/book.model";
 import BookSegment from "../database/models/book-segment.model";
 import { retrieve } from "../lib/retrieval";
+import ExtractedBlock from "../database/models/extracted-block.model";
+import {
+  chunkPdfjsPages,
+  chunkMarkdownBlocks,
+  chunkStructureAware,
+  type ChunkVariant,
+} from "../lib/structure-chunking";
+import { extractPdfPageText } from "../lib/layout-extraction";
+import { embedText } from "../lib/embedding";
 
 type QuoteEvidenceFact = { any_of: string[]; figure?: never; page?: never };
 type FigureEvidenceFact = {
@@ -118,30 +127,6 @@ function percentile(values: number[], p: number): number {
   return sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)];
 }
 
-async function queryEmbedding(text: string): Promise<number[]> {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY or GOOGLE_API_KEY is required");
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=${apiKey}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "models/gemini-embedding-001",
-        content: { parts: [{ text: text.slice(0, 2000) }] },
-      }),
-    },
-  );
-  if (!response.ok) {
-    throw new Error(`Query embedding failed with HTTP ${response.status}`);
-  }
-  const data = await response.json();
-  const values = data?.embedding?.values;
-  if (!Array.isArray(values) || values.length === 0) {
-    throw new Error("Query embedding returned no vector");
-  }
-  return values;
-}
 
 function value(value: number): string {
   return value.toFixed(4);
@@ -159,7 +144,24 @@ async function main() {
     throw new Error("--version must be a positive integer");
   }
   const keywordOnly = args.includes("--keyword-only");
-  if (!slug) throw new Error("Usage: npx tsx --env-file=.env.local eval/mtp-run.ts --book <slug> [--keyword-only] [--version <number>]");
+  const chunkVariantArgIndex = args.indexOf("--chunk-variant");
+  const chunkVariant =
+    chunkVariantArgIndex >= 0
+      ? args[chunkVariantArgIndex + 1] as ChunkVariant
+      : "pdfjs-350";
+  if (!["pdfjs-350", "markdown-350", "structure-aware"].includes(chunkVariant)) {
+    throw new Error("--chunk-variant must be pdfjs-350, markdown-350, or structure-aware");
+  }
+  const modelArgIndex = args.indexOf("--embedding-model");
+  const embeddingModel =
+    modelArgIndex >= 0 ? args[modelArgIndex + 1] : "gemini-embedding-001";
+  const dimensionsArgIndex = args.indexOf("--dimensions");
+  const embeddingDimensions =
+    dimensionsArgIndex >= 0 ? Number(args[dimensionsArgIndex + 1]) : 768;
+  if (![768, 3072].includes(embeddingDimensions)) {
+    throw new Error("--dimensions must be 768 or 3072");
+  }
+  if (!slug) throw new Error("Usage: npx tsx --env-file=.env.local eval/mtp-run.ts --book <slug> [--keyword-only] [--version <number>] [--chunk-variant <variant>] [--embedding-model <model>] [--dimensions <768|3072>]");
 
   const datasetPath = path.join(process.cwd(), "eval", "mtp_eval_dataset.jsonl");
   if (!fs.existsSync(datasetPath)) {
@@ -173,7 +175,7 @@ async function main() {
   await connectToDatabase();
   const book = await Book.findOne({ slug }).lean();
   if (!book) throw new Error(`Book not found: ${slug}`);
-  const segments = await BookSegment.find({
+  const storedSegments = await BookSegment.find({
     bookId: book._id,
     $or: [
       { ingestionVersion },
@@ -184,7 +186,54 @@ async function main() {
   })
     .sort({ segmentIndex: 1 })
     .lean();
-  if (segments.length === 0) throw new Error(`Book has no stored chunks: ${slug}`);
+  if (storedSegments.length === 0) throw new Error(`Book has no stored chunks: ${slug}`);
+
+  let segments = storedSegments;
+  if (chunkVariant !== "pdfjs-350" || chunkVariant === "pdfjs-350") {
+    if (chunkVariant === "pdfjs-350") {
+      const response = await fetch(book.fileURL);
+      if (!response.ok) {
+        throw new Error(`Could not read stored PDF: HTTP ${response.status}`);
+      }
+      const pages = await extractPdfPageText(new Uint8Array(await response.arrayBuffer()));
+      segments = chunkPdfjsPages(
+        pages.map((page) => ({ pageNum: page.page, text: page.text })),
+      ).map((chunk) => ({
+        ...chunk,
+        _id: undefined,
+        bookId: book._id,
+        clerkId: book.clerkId,
+      })) as typeof storedSegments;
+    } else {
+      const extractedBlocks = await ExtractedBlock.find({
+        bookId: book._id,
+        ...(ingestionVersion > 1 ? { ingestionVersion } : {}),
+      }).sort({ page: 1 }).lean();
+      if (extractedBlocks.length > 0) {
+        const blocks = extractedBlocks.map((block) => ({
+          type: block.type,
+          page: block.page,
+          sectionPath: block.sectionPath || "",
+          figureNumber: block.figureNumber,
+          caption: block.caption,
+          markdown: block.markdown,
+          validated: block.validated,
+          validationWarnings: block.validationWarnings || [],
+        }));
+        const chunks =
+          chunkVariant === "structure-aware"
+            ? await chunkStructureAware(blocks)
+            : chunkMarkdownBlocks(blocks);
+        segments = chunks.map((chunk) => ({
+          ...chunk,
+          _id: undefined,
+          bookId: book._id,
+          clerkId: book.clerkId,
+          pageNumber: chunk.pageNumber,
+        })) as typeof storedSegments;
+      }
+    }
+  }
 
   const embeddedChunks = segments.filter(
     (segment) => Array.isArray(segment.embedding) && segment.embedding.length > 0,
@@ -210,10 +259,16 @@ async function main() {
     let queryLatency = 0;
     const embed = async (text: string): Promise<number[] | null> => {
       if (keywordOnly) return null;
-      const key = crypto.createHash("sha256").update(text).digest("hex");
+      const key = crypto
+        .createHash("sha256")
+        .update(`${embeddingModel}:${embeddingDimensions}:${text}`)
+        .digest("hex");
       if (cache[key]) return cache[key];
       const started = Date.now();
-      const embedding = await queryEmbedding(text);
+      const embedding = await embedText(text, "query", {
+        model: embeddingModel,
+        dimensions: embeddingDimensions,
+      });
       queryLatency += Date.now() - started;
       cache[key] = embedding;
       fs.writeFileSync(cachePath, JSON.stringify(cache, null, 2));
@@ -332,6 +387,9 @@ async function main() {
     commitHash,
     date,
     mode,
+    chunkVariant,
+    embeddingModel,
+    embeddingDimensions,
     label: unreviewed ? "unreviewed" : "reviewed",
     book: { slug, title: book.title },
     chunkCount: segments.length,
