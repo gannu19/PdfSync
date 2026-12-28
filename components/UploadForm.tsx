@@ -165,7 +165,6 @@ export default function UploadForm() {
             }
 
             const createBookResult = await createBook({
-                clerkId: userId,
                 title: values.title,
                 author: values.author,
                 persona: values.persona,
@@ -188,7 +187,7 @@ export default function UploadForm() {
                     return;
                 }
 
-                const segmentsResult = await saveBookSegments(bookId, userId, parsedPDF.content);
+                const segmentsResult = await saveBookSegments(bookId, parsedPDF.content);
                 if (!segmentsResult?.success) {
                     toast.error("Failed to save book segments. Please try again.");
                     return;

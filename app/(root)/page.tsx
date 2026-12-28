@@ -2,6 +2,8 @@ import React from 'react';
 import HeroSection from '@/components/HeroSection';
 import BookLibrary from '@/components/BookLibrary';
 import { getAllBooks } from '@/lib/actions/book.actions';
+import { auth } from '@clerk/nextjs/server';
+import { redirect } from 'next/navigation';
 
 export const revalidate = 0;
 
@@ -12,6 +14,11 @@ export const revalidate = 0;
  * - Grid of uploaded books from database
  */
 const Page = async () => {
+  const { userId } = await auth();
+  if (!userId) {
+    redirect('/sign-in');
+  }
+
   const bookResults = await getAllBooks();
   const books = (bookResults.success && bookResults.data) ? bookResults.data : [];
 

@@ -8,6 +8,13 @@ import BookSegment from "@/database/models/book-segment.model";
 import { del } from '@vercel/blob';
 import { getCache, setCache, deleteCache } from "@/lib/redis";
 import { correctTranscriptWithVocabulary, retrieve } from "@/lib/retrieval";
+import { auth } from "@clerk/nextjs/server";
+import { ownedBookFilter, ownedSegmentFilter } from "@/lib/book-access";
+
+async function getAuthenticatedUserId(): Promise<string | null> {
+    const { userId } = await auth();
+    return userId;
+}
 
 /**
  * Fetches a single book document from MongoDB by its unique URL slug.
@@ -18,7 +25,12 @@ import { correctTranscriptWithVocabulary, retrieve } from "@/lib/retrieval";
  */
 export const getBookBySlug = async (slug: string) => {
     try {
-        const cacheKey = `book:slug:${slug.toLowerCase()}`;
+        const userId = await getAuthenticatedUserId();
+        if (!userId) {
+            return { success: false, data: null, error: "Unauthorized" };
+        }
+
+        const cacheKey = `book:${userId}:slug:${slug.toLowerCase()}`;
 
         // 1. Try Redis Cache
         const cachedBook = await getCache<IBook>(cacheKey);
@@ -32,7 +44,7 @@ export const getBookBySlug = async (slug: string) => {
         // 2. Fetch from Database on Cache Miss
         await connectToDatabase();
 
-        const book = await Book.findOne({ slug }).lean();
+        const book = await Book.findOne(ownedBookFilter(userId, { slug })).lean();
 
         if (!book) {
             return {
@@ -70,7 +82,12 @@ export const getBookBySlug = async (slug: string) => {
  */
 export const getAllBooks = async () => {
     try {
-        const cacheKey = "books:all";
+        const userId = await getAuthenticatedUserId();
+        if (!userId) {
+            return { success: false, error: "Unauthorized" };
+        }
+
+        const cacheKey = `books:${userId}:all`;
 
         // 1. Try Redis Cache
         const cachedBooks = await getCache<IBook[]>(cacheKey);
@@ -84,7 +101,7 @@ export const getAllBooks = async () => {
         // 2. Fetch from Database on Cache Miss
         await connectToDatabase();
 
-        const books = await Book.find()
+        const books = await Book.find(ownedBookFilter(userId))
             .sort({ createdAt: -1 })
             .lean();
 
@@ -116,11 +133,16 @@ export const getAllBooks = async () => {
  */
 export const checkBookExists = async (title: string) => {
     try {
+        const userId = await getAuthenticatedUserId();
+        if (!userId) {
+            return { exists: false, data: null, error: "Unauthorized" };
+        }
+
         await connectToDatabase();
 
         const slug = generateSlug(title);
 
-        const existingBook = await Book.findOne({ slug }).lean();
+        const existingBook = await Book.findOne(ownedBookFilter(userId, { slug })).lean();
 
         if (existingBook) {
             return {
@@ -148,17 +170,22 @@ export const checkBookExists = async (title: string) => {
 /**
  * Creates a new Book entry in MongoDB with generated slug and initial totalSegments count.
  * 
- * @param {CreateBook} data Object containing book metadata, clerkId, and Blob URLs
+ * @param {CreateBook} data Object containing book metadata and Blob URLs
  * @returns {Promise<{ success: boolean; data?: IBook; alreadyExists?: boolean; error?: any }>}
  */
 export const createBook = async (data: CreateBook) => {
     try {
+        const userId = await getAuthenticatedUserId();
+        if (!userId) {
+            return { success: false, error: "Unauthorized" };
+        }
+
         await connectToDatabase();
 
         const slug = generateSlug(data.title);
 
 
-        const existingBook = await Book.findOne({ slug }).lean();
+        const existingBook = await Book.findOne(ownedBookFilter(userId, { slug })).lean();
 
         if (existingBook) {
             return {
@@ -172,12 +199,16 @@ export const createBook = async (data: CreateBook) => {
 
         const book = await Book.create({
             ...data,
+            clerkId: userId,
             slug,
             totalSegments: 0,
         });
 
         // Invalidate Redis books list cache
-        await deleteCache(['books:all', `book:slug:${slug.toLowerCase()}`]);
+        await deleteCache([
+            `books:${userId}:all`,
+            `book:${userId}:slug:${slug.toLowerCase()}`,
+        ]);
 
         return {
             success: true,
@@ -202,9 +233,14 @@ export const createBook = async (data: CreateBook) => {
  */
 export const deleteBook = async (bookId: string) => {
     try {
+        const userId = await getAuthenticatedUserId();
+        if (!userId) {
+            return { success: false, message: "Unauthorized" };
+        }
+
         await connectToDatabase();
 
-        const book = await Book.findById(bookId);
+        const book = await Book.findOne(ownedBookFilter(userId, { _id: bookId }));
         if (!book) {
             return {
                 success: false,
@@ -230,13 +266,16 @@ export const deleteBook = async (bookId: string) => {
         }
 
         // Delete all associated book segments from database
-        await BookSegment.deleteMany({ bookId });
+        await BookSegment.deleteMany(ownedSegmentFilter(userId, { bookId }));
 
         // Delete book document
-        await Book.findByIdAndDelete(bookId);
+        await Book.deleteOne(ownedBookFilter(userId, { _id: bookId }));
 
         // Invalidate Redis caches
-        await deleteCache(['books:all', `book:slug:${book.slug?.toLowerCase()}`]);
+        await deleteCache([
+            `books:${userId}:all`,
+            `book:${userId}:slug:${book.slug?.toLowerCase()}`,
+        ]);
 
         return {
             success: true,
@@ -290,18 +329,28 @@ async function generateEmbedding(text: string): Promise<number[] | null> {
  * and updates the totalSegments count on the Book document.
  * 
  * @param {string} bookId Target Book ObjectId
- * @param {string} clerkId Owner Clerk user ID
  * @param {TextSegment[]} segments Array of text segments containing page and heading metadata
  * @returns {Promise<{ success: boolean; data?: { segmentsCreated: number }; error?: any }>}
  */
 export const saveBookSegments = async (
     bookId: string,
-    clerkId: string,
     segments: TextSegment[]
 ) => {
-
+    let userId: string | null = null;
     try {
+        userId = await getAuthenticatedUserId();
+        if (!userId) {
+            return { success: false, error: "Unauthorized" };
+        }
+
         await connectToDatabase();
+
+        const ownedBook = await Book.findOne(
+            ownedBookFilter(userId, { _id: bookId }),
+        ).lean();
+        if (!ownedBook) {
+            return { success: false, error: "Book not found" };
+        }
 
         console.log(`Saving ${segments.length} book segments with page metadata and vector embeddings...`);
 
@@ -323,7 +372,7 @@ export const saveBookSegments = async (
 
         const segmentsToInsert = segments.map(
             ({ text, segmentIndex, pageNumber, heading, section, wordCount }, idx) => ({
-                clerkId,
+                clerkId: userId,
                 bookId,
                 content: text,
                 segmentIndex,
@@ -337,7 +386,7 @@ export const saveBookSegments = async (
 
         await BookSegment.insertMany(segmentsToInsert);
 
-        await Book.findByIdAndUpdate(bookId, {
+        await Book.updateOne(ownedBookFilter(userId, { _id: bookId }), {
             totalSegments: segments.length,
         });
 
@@ -353,12 +402,13 @@ export const saveBookSegments = async (
     } catch (e) {
         console.error("Error saving book segments: ", e);
 
-        await BookSegment.deleteMany({
-            bookId,
-            clerkId,
-        });
+        if (userId) {
+            await BookSegment.deleteMany(
+                ownedSegmentFilter(userId, { bookId }),
+            );
 
-        await Book.findByIdAndDelete(bookId);
+            await Book.deleteOne(ownedBookFilter(userId, { _id: bookId }));
+        }
 
         console.log("Book deleted due to failure to save segments");
 
@@ -386,9 +436,18 @@ export const askBookQuestion = async (
 ) => {
 
     try {
+        const userId = await getAuthenticatedUserId();
+        if (!userId) {
+            return {
+                success: false,
+                answer: "Unauthorized.",
+                citations: []
+            };
+        }
+
         const isStandalone = !conversationHistory || conversationHistory.length === 0;
         const normalizedQ = question.trim().toLowerCase();
-        const cacheKey = isStandalone ? `qa:${bookId}:${normalizedQ}` : null;
+        const cacheKey = isStandalone ? `qa:${userId}:${bookId}:${normalizedQ}` : null;
 
         // 1. Try Redis Cache for standalone questions
         if (cacheKey) {
@@ -400,7 +459,9 @@ export const askBookQuestion = async (
 
         await connectToDatabase();
 
-        const book = await Book.findById(bookId).lean();
+        const book = await Book.findOne(
+            ownedBookFilter(userId, { _id: bookId }),
+        ).lean();
         if (!book) {
             return {
                 success: false,
@@ -410,7 +471,9 @@ export const askBookQuestion = async (
         }
 
         // 2. Transcript vocabulary correction
-        const allSegments = await BookSegment.find({ bookId })
+        const allSegments = await BookSegment.find(
+            ownedSegmentFilter(userId, { bookId }),
+        )
             .sort({ segmentIndex: 1 })
             .lean();
 
